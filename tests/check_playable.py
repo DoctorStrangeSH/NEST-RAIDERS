@@ -2379,3 +2379,19 @@ assert 'local sigilGranted = grantBossArtifact(player, profile)' in void_boss_so
 for boss_source in (void_boss_source, forgotten_boss_source, ancient_temple_boss_source):
     assert 'ArtifactBonusService:GetBossDamageBonus(profile)' in boss_source
     assert 'gearDamage + artifactDamage' in boss_source
+
+
+# Release 1.0 / Milestone 1 — visible egg carrying and truthful inventory capacity.
+egg_service_release = Path("src/ServerScriptService/Server/Services/EggService.lua").read_text()
+egg_client_release = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+assert 'local function syncCarryVisuals(player, profile)' in egg_service_release
+assert 'local visibleCount = math.min(#inventory, 3)' in egg_service_release
+assert 'body.Name = "CarriedEgg_" .. index' in egg_service_release
+assert 'shellWeld.Part0 = torso' in egg_service_release
+assert 'bandWeld.Part0 = body' in egg_service_release
+assert 'local function syncPlayerEggState(player, profile)' in egg_service_release
+assert 'player:SetAttribute("EggCapacity", EGG_CAPACITY)' in egg_service_release
+assert 'syncPlayerEggState(player, profile)' in egg_service_release
+assert 'player.CharacterAdded:Connect(function()' in egg_service_release
+assert 'Яйца: %d / %d' in egg_client_release
+assert '"EggCapacity"' in egg_client_release
