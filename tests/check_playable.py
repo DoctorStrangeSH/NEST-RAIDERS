@@ -2502,3 +2502,20 @@ assert 'CollectSkyrootFragmentPrompt' in world_health
 assert 'SkyrootFragmentCount' in client
 assert 'SkyrootObservatoryCompleted' in client
 assert 'НЕБЕСНАЯ ОБСЕРВАТОРИЯ' in client
+
+
+# Sprint 5.00 — World-exclusive Skyroot Wisp companion reward.
+skyroot_service = Path("src/ServerScriptService/Server/Services/AncientSkyrootService.lua").read_text()
+assert 'SkyrootWisp = {' in companion_catalog and 'WorldExclusive = true' in companion_catalog
+assert 'Weight = 0' in companion_catalog and 'AcquisitionLabel = "Только за восстановление Небесной обсерватории"' in companion_catalog
+assert 'Kind = "SkyrootWisp"' in companion_service and 'SkyrootWispHalo' in companion_service
+assert 'REWARD_COMPANION_ID = "SkyrootWisp"' in skyroot_service
+assert 'profile.DiscoveredSpecies[REWARD_COMPANION_ID] = true' in skyroot_service
+assert 'profile.DiscoveredBiomes[REWARD_COMPANION_ID] = "Небесная обсерватория"' in skyroot_service
+assert 'Origin = "SkyrootObservatory"' in skyroot_service
+assert 'grantUniqueCompanion(player, profile)' in skyroot_service
+assert 'WorldExclusive = definition.WorldExclusive == true' in collection_service
+assert 'if not exclusiveReward then' in collection_service
+assert 'entry.WorldExclusive' in client
+assert 'definitionA.WorldExclusive' in inventory and 'definitionB.WorldExclusive' in inventory
+assert 'SkyrootFragments = {}' in profile_template
