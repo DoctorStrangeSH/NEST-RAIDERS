@@ -1429,6 +1429,145 @@ function WorldBuilder:Build()
     ancientLabel.Parent = ancientGui
 
 
+    -- Skyroot Observatory: a new westward floating-island route expands Ancient Heights
+    -- without replacing the existing Elder Canopy, Forgotten Cave or Ancient Tree Temple.
+    local skyroot = Instance.new("Folder")
+    skyroot.Name = "SkyrootObservatory"
+    skyroot.Parent = ancient
+
+    local skyrootRock = part(skyroot, "SkyrootFloatingFoundation",
+        Vector3.new(66, 22, 66), Vector3.new(-101, 7, 2600),
+        Color3.fromRGB(79, 91, 77), Enum.Material.Rock, Enum.PartType.Ball)
+    skyrootRock.CanCollide = false
+    local skyrootPlatform = part(skyroot, "SkyrootObservatoryPlatform",
+        Vector3.new(58, 2, 56), Vector3.new(-101, 18.6, 2600),
+        Color3.fromRGB(127, 147, 111), Enum.Material.Grass)
+    skyrootPlatform:SetAttribute("SkyrootWalkable", true)
+
+    local skyrootCauseway = part(skyroot, "SkyrootCauseway",
+        Vector3.new(58, 2, 10), Vector3.new(-70, 19.1, 2600),
+        Color3.fromRGB(135, 129, 106), Enum.Material.Slate)
+    skyrootCauseway:SetAttribute("SkyrootWalkable", true)
+    for index = 1, 6 do
+        local x = -94 + index * 8
+        local inlay = part(skyroot, "SkyrootCausewayInlay_" .. index,
+            Vector3.new(0.55, 0.16, 7), Vector3.new(x, 20.18, 2600),
+            Color3.fromRGB(174, 221, 153), Enum.Material.Neon)
+        inlay.CanCollide = false
+        inlay.CanTouch = false
+        inlay.CanQuery = false
+    end
+    for side = -1, 1, 2 do
+        for index = 1, 5 do
+            local post = part(skyroot, "SkyrootCausewayPost_" .. side .. "_" .. index,
+                Vector3.new(1.1, 2.4, 1.1),
+                Vector3.new(-91 + index * 10, 21, 2600 + side * 5.2),
+                Color3.fromRGB(109, 117, 91), Enum.Material.Rock)
+            post.CanCollide = true
+            local cap = part(skyroot, "SkyrootCausewayPostGlow_" .. side .. "_" .. index,
+                Vector3.new(0.45, 0.35, 0.45), post.Position + Vector3.new(0, 1.35, 0),
+                Color3.fromRGB(181, 226, 151), Enum.Material.Neon, Enum.PartType.Ball)
+            cap.CanCollide = false
+            cap.CanTouch = false
+            cap.CanQuery = false
+        end
+    end
+
+    local observatoryColumns = {
+        Vector3.new(-123, 27, 2579), Vector3.new(-79, 27, 2579),
+        Vector3.new(-123, 27, 2621), Vector3.new(-79, 27, 2621),
+    }
+    for index, position in ipairs(observatoryColumns) do
+        local column = part(skyroot, "SkyrootColumn_" .. index,
+            Vector3.new(3.2, 15, 3.2), position,
+            Color3.fromRGB(119, 128, 99), Enum.Material.Rock)
+        local crown = part(skyroot, "SkyrootColumnCrown_" .. index,
+            Vector3.new(5, 1.4, 5), position + Vector3.new(0, 7.8, 0),
+            Color3.fromRGB(156, 169, 123), Enum.Material.Slate)
+        crown.CanCollide = false
+    end
+
+    local skyrootSpire = part(skyroot, "SkyrootObservatorySpire",
+        Vector3.new(3.2, 12, 3.2), Vector3.new(-101, 26, 2600),
+        Color3.fromRGB(101, 119, 91), Enum.Material.Rock)
+    local skyrootLens = part(skyroot, "SkyrootObservatoryLens",
+        Vector3.new(5, 5, 5), Vector3.new(-101, 34, 2600),
+        Color3.fromRGB(187, 230, 160), Enum.Material.Neon, Enum.PartType.Ball)
+    skyrootLens.CanCollide = false
+    local lensLight = Instance.new("PointLight")
+    lensLight.Color = skyrootLens.Color
+    lensLight.Range = 26
+    lensLight.Brightness = 1.8
+    lensLight.Parent = skyrootLens
+    local lensAttachment = Instance.new("Attachment")
+    lensAttachment.Parent = skyrootLens
+    local lensParticles = Instance.new("ParticleEmitter")
+    lensParticles.Name = "SkyrootLensParticles"
+    lensParticles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    lensParticles.Rate = 5
+    lensParticles.Lifetime = NumberRange.new(1.1, 1.8)
+    lensParticles.Speed = NumberRange.new(0.25, 0.8)
+    lensParticles.SpreadAngle = Vector2.new(180, 180)
+    lensParticles.LightEmission = 0.8
+    lensParticles.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.35),
+        NumberSequenceKeypoint.new(1, 0),
+    })
+    lensParticles.Parent = lensAttachment
+
+    local skyrootSign = part(skyroot, "SkyrootObservatorySign",
+        Vector3.new(25, 7, 1), Vector3.new(-101, 26, 2630),
+        Color3.fromRGB(65, 78, 57), Enum.Material.WoodPlanks)
+    skyrootSign.CanCollide = false
+    local skyrootGui = Instance.new("SurfaceGui")
+    skyrootGui.Face = Enum.NormalId.Front
+    skyrootGui.Parent = skyrootSign
+    local skyrootLabel = Instance.new("TextLabel")
+    skyrootLabel.Size = UDim2.fromScale(1, 1)
+    skyrootLabel.BackgroundTransparency = 1
+    skyrootLabel.Text = "НЕБЕСНАЯ ОБСЕРВАТОРИЯ\\nСобери 4 осколка небесного корня"
+    skyrootLabel.TextColor3 = Color3.fromRGB(225, 243, 197)
+    skyrootLabel.TextScaled = true
+    skyrootLabel.TextWrapped = true
+    skyrootLabel.Font = Enum.Font.GothamBlack
+    skyrootLabel.Parent = skyrootGui
+
+    local skyrootFragments = Instance.new("Folder")
+    skyrootFragments.Name = "SkyrootFragments"
+    skyrootFragments.Parent = skyroot
+    local fragmentDefinitions = {
+        { Id = "Dawn", Name = "Осколок Рассвета", Position = Vector3.new(-122, 21.2, 2583), Color = Color3.fromRGB(255, 218, 145) },
+        { Id = "Gale", Name = "Осколок Ветра", Position = Vector3.new(-80, 21.2, 2583), Color = Color3.fromRGB(151, 224, 214) },
+        { Id = "Crown", Name = "Осколок Кроны", Position = Vector3.new(-80, 21.2, 2617), Color = Color3.fromRGB(183, 231, 142) },
+        { Id = "Horizon", Name = "Осколок Горизонта", Position = Vector3.new(-122, 21.2, 2617), Color = Color3.fromRGB(180, 190, 255) },
+    }
+    for index, definition in ipairs(fragmentDefinitions) do
+        local pedestal = part(skyrootFragments, "SkyrootFragmentPedestal_" .. index,
+            Vector3.new(5, 1.5, 5), definition.Position - Vector3.new(0, 1.1, 0),
+            Color3.fromRGB(91, 101, 78), Enum.Material.Slate)
+        pedestal:SetAttribute("SkyrootFragmentId", definition.Id)
+        local crystal = part(skyrootFragments, "SkyrootFragment_" .. definition.Id,
+            Vector3.new(2.2, 3.4, 2.2), definition.Position,
+            definition.Color, Enum.Material.Neon, Enum.PartType.Ball)
+        crystal.CanCollide = false
+        crystal.CanTouch = false
+        crystal:SetAttribute("SkyrootFragmentId", definition.Id)
+        local glow = Instance.new("PointLight")
+        glow.Color = definition.Color
+        glow.Range = 12
+        glow.Brightness = 1.15
+        glow.Parent = crystal
+        local prompt = Instance.new("ProximityPrompt")
+        prompt.Name = "CollectSkyrootFragmentPrompt"
+        prompt.ActionText = "Собрать"
+        prompt.ObjectText = definition.Name
+        prompt.KeyboardKeyCode = Enum.KeyCode.E
+        prompt.HoldDuration = 0.55
+        prompt.MaxActivationDistance = 10
+        prompt.RequiresLineOfSight = false
+        prompt.Parent = crystal
+    end
+
     -- Ancient Heights exploration slice: an old canopy sanctuary with ruins,
     -- walkable garden paths and its own collectible Ancient Egg.
     local ancientGarden = Instance.new("Folder")
