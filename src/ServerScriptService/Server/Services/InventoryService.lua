@@ -720,8 +720,9 @@ function InventoryService:HandleRequest(player, payload)
         end
         local definitionA = CompanionCatalog[parentA.Id]
         local definitionB = CompanionCatalog[parentB.Id]
-        if (definitionA and definitionA.BossExclusive) or (definitionB and definitionB.BossExclusive) then
-            return { Ok = false, Message = "Страж Сердцевины — награда за победу. Он не участвует в разведении." }
+        if (definitionA and (definitionA.BossExclusive or definitionA.WorldExclusive))
+            or (definitionB and (definitionB.BossExclusive or definitionB.WorldExclusive)) then
+            return { Ok = false, Message = "Уникальные наградные питомцы не участвуют в разведении." }
         end
         local levelA = math.clamp(math.floor(tonumber(parentA.Level) or 1), 1, MAX_COMPANION_LEVEL)
         local levelB = math.clamp(math.floor(tonumber(parentB.Level) or 1), 1, MAX_COMPANION_LEVEL)
