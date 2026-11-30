@@ -2240,3 +2240,64 @@ assert 'CraftRiftblade' in gear_client and 'CraftVoidplate' in gear_client
 assert 'CraftStarhelm' in gear_client and 'CraftNebulaCloak' in gear_client
 assert 'renderGear' in gear_client and 'OpenVoidForgePrompt' in gear_client
 assert 'VoidForgeAnvil' in gear_inventory
+
+
+# Sprint 4.94 — gear integrity and exploit-resistance regression gate.
+# These checks lock the server-owned contract around the four Voidwalker slots.
+gear_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+gear_catalog_source = Path("src/ReplicatedStorage/Shared/Config/GearCatalog.lua").read_text()
+
+assert "local function normalize(profile)" in gear_source
+assert "not seen[item.InstanceId]" in gear_source
+assert "owned[item.InstanceId] = item" in gear_source
+assert "local function getStats(profile)" in gear_source
+assert "if setIds.Voidwalker == 4 then" in gear_source
+assert "stats.DamageBonus = math.clamp(stats.DamageBonus, 0, 0.6)" in gear_source
+assert "stats.DefenseBonus = math.clamp(stats.DefenseBonus, 0, 0.5)" in gear_source
+assert "stats.MaxHealthBonus = math.clamp(stats.MaxHealthBonus, 0, 100)" in gear_source
+assert "stats.WalkSpeedBonus = math.clamp(stats.WalkSpeedBonus, 0, 4)" in gear_source
+
+craft_start = gear_source.index('if payload.Action == "Craft" then')
+craft_end = gear_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then')
+craft_block = gear_source[craft_start:craft_end]
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in craft_block
+assert 'ProgressionService:CanEnterZone(player, "VoidFrontier")' in craft_block
+assert '(root.Position - station.Position).Magnitude > 18' in craft_block
+assert '#profile.GearInventory >= MAX_GEAR_ITEMS' in craft_block
+assert 'if item.Id == itemId then' in craft_block
+assert 'if balance < cost then' in craft_block
+assert craft_block.index('if balance < cost then') < craft_block.index('profile.Coins = balances.Coins - cost')
+assert craft_block.index('if balance < cost then') < craft_block.index('profile.Materials[resource] = balances[resource] - cost')
+assert 'HttpService:GenerateGUID(false)' in craft_block
+
+equip_start = gear_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then')
+equip_end = gear_source.index('return { Ok = false, Message = "Неизвестное действие экипировки." }', equip_start)
+equip_block = gear_source[equip_start:equip_end]
+assert 'selected.Slot ~= slot' in equip_block
+assert 'profile.EquippedGear[slot] = selected.InstanceId' in equip_block
+assert 'profile.EquippedGear[slot] = nil' in equip_block
+assert 'applyPlayer(player, profile)' in equip_block
+
+assert 'GearBaseMaxHealth' in gear_source and 'GearBaseWalkSpeed' in gear_source
+assert 'humanoid.MaxHealth = baseMax + stats.MaxHealthBonus' in gear_source
+assert 'humanoid.WalkSpeed = baseSpeed + stats.WalkSpeedBonus' in gear_source
+assert 'humanoid.Health = math.clamp(humanoid.MaxHealth * healthRatio, 0, humanoid.MaxHealth)' in gear_source
+assert 'player.CharacterAdded:Connect(function()' in gear_source
+assert 'self:RefreshPlayer(player)' in gear_source
+assert 'GearInventory = {}' in gear_profile and 'EquippedGear = {}' in gear_profile
+
+for item_id, slot in (
+    ("Riftblade", "Weapon"),
+    ("Voidplate", "Armor"),
+    ("Starhelm", "Helmet"),
+    ("NebulaCloak", "Accessory"),
+):
+    definition_start = gear_catalog_source.index(item_id + " = {")
+    definition_end = gear_catalog_source.find("\n    },", definition_start)
+    definition = gear_catalog_source[definition_start:definition_end]
+    assert f'Slot = "{slot}"' in definition
+    assert "Cost = {" in definition
+    assert "SetId = \"Voidwalker\"" in definition
+
+assert "GearEquipmentPanel" in gear_client
+assert "renderGear" in gear_client
