@@ -1344,3 +1344,16 @@ Static regression checks cover species preferences, destination collection, weig
 - [ ] Test raid combat with two players; verify each player's damage/defense stats are applied only to the correct player.
 - [ ] Rejoin a published private test server; verify gear collection and equipped slots persist.
 - [ ] Check the gear panel, cards, buttons and scrolling on desktop, tablet and mobile.
+
+
+## Sprint 4.98 — Star Eater visual choreography
+- [ ] Enter Void Frontier before completing the trial; verify the boss aura is visible but no combat effects play while away from the arena.
+- [ ] Complete the Void Trial and attack the Star Eater; verify the core hit reaction and phase-I violet aura.
+- [ ] Reduce health below 65%; verify the phase-II blue transition pulse and stronger particle rate.
+- [ ] Reduce health below 30%; verify the phase-III magenta transition and Collapse warning presentation.
+- [ ] Trigger Rift Slam, Void Pulse, Starfall and Collapse; verify each attack has the correct visual cue and the existing server ground markers remain the dodge source.
+- [ ] Get hit and dodge successfully; verify only the local player's screen/camera reacts.
+- [ ] Defeat the boss; verify the gold victory reveal plays once and idle effects stop.
+- [ ] Repeat with two players at different boss phases; verify effects, hit reactions, and victory state remain isolated per player.
+- [ ] Verify particles and local highlights do not persist or render when the player leaves Void Frontier.
+- [ ] Check performance and readability on 375 px mobile and desktop with Voidwalker gear effects enabled.
