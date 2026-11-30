@@ -6818,16 +6818,17 @@ local function updateStats()
     end
     local persistence = player:GetAttribute("ProfilePersistence")
     local saveLabel = persistence == "SAVED" and "Сохранение: ВКЛ" or "Сохранение: ТЕСТ"
-    stats.Text = string.format("Монеты: %d\nЯйца: %d    Питомцы: %d\nУровень: %d\nГнездо: %s\n%s",
+    stats.Text = string.format("Монеты: %d\nЯйца: %d / %d    Питомцы: %d\nУровень: %d\nГнездо: %s\n%s",
         player:GetAttribute("Coins") or 0,
         player:GetAttribute("EggCount") or 0,
+        player:GetAttribute("EggCapacity") or 20,
         player:GetAttribute("CompanionCount") or 0,
         player:GetAttribute("Level") or 1,
         player:GetAttribute("PlotId") or "Назначается...",
         saveLabel)
 end
 
-for _, attribute in ipairs({"ProfileLoaded", "ProfilePersistence", "Coins", "EggCount", "CompanionCount", "Level", "PlotId"}) do
+for _, attribute in ipairs({"ProfileLoaded", "ProfilePersistence", "Coins", "EggCount", "EggCapacity", "CompanionCount", "Level", "PlotId"}) do
     player:GetAttributeChangedSignal(attribute):Connect(updateStats)
 end
 
