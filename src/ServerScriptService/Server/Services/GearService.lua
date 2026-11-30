@@ -12,6 +12,11 @@ local GearService = {}
 GearService._lastRequest = {}
 local REQUEST_COOLDOWN = 0.2
 local MAX_GEAR_ITEMS = 32
+local MAX_GEAR_LEVEL = 5
+local GEAR_UPGRADE_RATE = 0.12
+local UPGRADE_MATERIAL_BY_SLOT = {
+    Weapon = "CrystalShard", Armor = "AshCrystal", Helmet = "Moonpetal", Accessory = "Elderwood",
+}
 local SLOT_ORDER = { "Weapon", "Armor", "Helmet", "Accessory" }
 
 local SLOT_NAMES = {
@@ -38,6 +43,7 @@ local function normalize(profile)
             local definition = GearCatalog[item.Id]
             if item.Slot == nil or item.Slot == definition.Slot then
                 item.Slot = definition.Slot
+                item.Level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)
                 seen[item.InstanceId] = true
                 owned[item.InstanceId] = item
                 table.insert(clean, item)
@@ -54,6 +60,25 @@ local function normalize(profile)
     profile.EquippedGear = equipped
 end
 
+local function getGearMultiplier(item)
+    local level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)
+    return 1 + (level - 1) * GEAR_UPGRADE_RATE
+end
+
+local function getUpgradeCost(item)
+    local level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)
+    if level >= MAX_GEAR_LEVEL then return nil end
+    local materialId = UPGRADE_MATERIAL_BY_SLOT[item.Slot]
+    return {
+        Coins = 650 * level,
+        Starshard = 8 * level,
+        MaterialId = materialId,
+        MaterialAmount = 3 * level,
+        MaterialName = MATERIAL_NAMES[materialId] or materialId,
+        NextLevel = level + 1,
+    }
+end
+
 local function getStats(profile)
     local stats = { DamageBonus = 0, DefenseBonus = 0, MaxHealthBonus = 0, WalkSpeedBonus = 0, SetPieces = 0, SetBonus = false }
     local setIds = {}
@@ -64,10 +89,11 @@ local function getStats(profile)
                 if item.InstanceId == instanceId then
                     local definition = GearCatalog[item.Id]
                     if definition then
-                        stats.DamageBonus += definition.DamageBonus or 0
-                        stats.DefenseBonus += definition.DefenseBonus or 0
-                        stats.MaxHealthBonus += definition.MaxHealthBonus or 0
-                        stats.WalkSpeedBonus += definition.WalkSpeedBonus or 0
+                        local multiplier = getGearMultiplier(item)
+                        stats.DamageBonus += (definition.DamageBonus or 0) * multiplier
+                        stats.DefenseBonus += (definition.DefenseBonus or 0) * multiplier
+                        stats.MaxHealthBonus += math.floor((definition.MaxHealthBonus or 0) * multiplier + 0.5)
+                        stats.WalkSpeedBonus += (definition.WalkSpeedBonus or 0) * multiplier
                         setIds[definition.SetId] = (setIds[definition.SetId] or 0) + 1
                         stats.SetPieces += 1
                     end
@@ -114,6 +140,8 @@ local function makeSnapshot(profile)
                 DamageBonus = definition.DamageBonus or 0, DefenseBonus = definition.DefenseBonus or 0,
                 MaxHealthBonus = definition.MaxHealthBonus or 0, WalkSpeedBonus = definition.WalkSpeedBonus or 0,
                 Equipped = profile.EquippedGear[definition.Slot] == item.InstanceId,
+                Level = item.Level or 1, MaxLevel = MAX_GEAR_LEVEL,
+                UpgradeCost = getUpgradeCost(item),
                 CraftedAt = item.CraftedAt,
             })
         end
@@ -425,11 +453,69 @@ function GearService:HandleRequest(player, payload)
         end
         table.insert(profile.GearInventory, {
             Id = itemId, Slot = definition.Slot, InstanceId = HttpService:GenerateGUID(false),
-            CraftedAt = os.time(), SetId = definition.SetId,
+            Level = 1, CraftedAt = os.time(), SetId = definition.SetId,
         })
         syncMaterials(player, profile)
         player:SetAttribute("LastNotice", "Создано снаряжение: " .. definition.Name .. "!")
         return { Ok = true, Data = makeSnapshot(profile), Message = "Создано: " .. definition.Name .. "!" }
+    end
+
+    if payload.Action == "Upgrade" then
+        if player:GetAttribute("CurrentBiome") ~= "VoidFrontier"
+            or not ProgressionService:CanEnterZone(player, "VoidFrontier") then
+            return { Ok = false, Message = "Улучшать снаряжение можно только на открытой Границе пустоты." }
+        end
+        local world = Workspace:FindFirstChild("NestRaidersWorld")
+        local void = world and world:FindFirstChild("VoidFrontier")
+        local forge = void and void:FindFirstChild("VoidForge")
+        local station = forge and forge:FindFirstChild("VoidForgeAnvil")
+        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not station or not root or (root.Position - station.Position).Magnitude > 18 then
+            return { Ok = false, Message = "Подойди к наковальне Кузницы пустоты." }
+        end
+        local instanceId = payload.InstanceId
+        if type(instanceId) ~= "string" or #instanceId > 80 then
+            return { Ok = false, Message = "Предмет не найден в твоей коллекции." }
+        end
+        local selected
+        for _, item in ipairs(profile.GearInventory) do
+            if item.InstanceId == instanceId then selected = item break end
+        end
+        if not selected then
+            return { Ok = false, Message = "Этот предмет не принадлежит тебе." }
+        end
+        local definition = GearCatalog[selected.Id]
+        local cost = getUpgradeCost(selected)
+        if not definition or not cost then
+            return { Ok = false, Message = "Этот предмет уже достиг максимального уровня." }
+        end
+        profile.Materials = type(profile.Materials) == "table" and profile.Materials or {}
+        local costs = {
+            Coins = cost.Coins,
+            Starshard = cost.Starshard,
+            [cost.MaterialId] = cost.MaterialAmount,
+        }
+        local balances = {}
+        for resource, amount in pairs(costs) do
+            local balance = resource == "Coins"
+                and math.max(0, math.floor(tonumber(profile.Coins) or 0))
+                or math.max(0, math.floor(tonumber(profile.Materials[resource]) or 0))
+            balances[resource] = balance
+            if balance < amount then
+                local label = resource == "Coins" and "монет" or (MATERIAL_NAMES[resource] or resource)
+                return { Ok = false, Message = string.format("Не хватает %s: нужно %d, у тебя %d.", label, amount, balance) }
+            end
+        end
+        for resource, amount in pairs(costs) do
+            if resource == "Coins" then profile.Coins = balances.Coins - amount
+            else profile.Materials[resource] = balances[resource] - amount end
+        end
+        selected.Level = cost.NextLevel
+        applyPlayer(player, profile)
+        syncMaterials(player, profile)
+        local message = definition.Name .. " улучшен до уровня " .. tostring(selected.Level) .. "!"
+        player:SetAttribute("LastNotice", message)
+        return { Ok = true, Data = makeSnapshot(profile), Message = message }
     end
 
     if payload.Action == "Equip" or payload.Action == "Unequip" then
