@@ -1751,3 +1751,16 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: collect more than three eggs; verify the HUD continues counting the full inventory while the avatar visual remains capped at three.
 - [ ] Roblox Studio: hatch eggs and respawn; verify the visual rack updates/removes correctly and never changes the actual inventory.
 - [ ] Roblox Studio: verify R6/R15 attachment, movement, collisions, and mobile readability.
+
+
+### Release 1.0 — Milestone 2: seven-zone progression graph audit
+- [x] Audit the seven main travel zones and confirm the configured unlock levels increase in order: 1, 5, 12, 22, 35, 50 and 75.
+- [x] Audit every generated portal destination against the progression configuration; verify all seven zones have a route and every route target is a defined zone.
+- [x] Trace each required quest gate to its server-side completion writer: Emerald Trial, Frost Trial, Heart of Fire, Prism Trial and Ancient Temple Guardian.
+- [x] Confirm the Forgotten Cave is an existing secret sub-area with its own egg/reward content, not an accidental eighth main travel zone.
+- [x] Add static regression checks for zone uniqueness, ordered level gates, portal graph coverage and quest completion writers.
+- [x] Build the Roblox Studio place and pass the playable-first regression suite on commit cdbafccf5dc656220d2f64301f60d968927408a9.
+- [ ] Roblox Studio: test every portal with a fresh level-1 profile; blocked destinations must reject travel without changing CurrentBiome or position.
+- [ ] Roblox Studio: complete each preceding trial and verify the next biome unlocks only after both level and quest requirements are met.
+- [ ] Roblox Studio: test all return portals, relog persistence, and direct/remote attempts to enter locked zones.
+- [ ] Review Ancient Heights content breadth: WorldBuilder currently labels it as the first open platform of a larger biome slice; confirm it meets the intended 1.0 exploration target before calling the world complete.
