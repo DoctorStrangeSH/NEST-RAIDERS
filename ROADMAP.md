@@ -1777,3 +1777,18 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: confirm one player's phase, hit flashes and camera effects never appear on another player's screen.
 - [ ] Roblox Studio: verify victory effects play once, stop idle particles, and do not replay after rejoin.
 - [ ] Roblox Studio: check mobile frame rate and visual clarity with the Voidwalker full-set aura active.
+
+
+### Sprint 4.99 — Ancient Heights: Skyroot Observatory exploration expansion
+- [x] Add a new westward floating-island destination without replacing the existing Elder Canopy, Whispering Grove, Forgotten Cave or Ancient Tree Temple.
+- [x] Connect the new island to the existing Ancient Heights landing through a solid walkable causeway with navigation inlays and edge markers.
+- [x] Build a distinct Skyroot Observatory silhouette with a floating foundation, four ruin columns, central spire, glowing lens and discovery sign.
+- [x] Add four individually collectible Skyroot fragments distributed around the observatory.
+- [x] Persist fragment discovery per player; prevent duplicate collection, invalid biome claims, remote-distance abuse and duplicate completion rewards.
+- [x] Award a one-time completion bundle: 8 Moonpetals, 5 Starshards, 600 coins and 350 XP.
+- [x] Surface saved fragment progress and completion in the existing Ancient Heights trial panel.
+- [x] Extend WorldHealthCheck and source regression coverage for the route, island, fragments, service registration and reward gates.
+- [ ] Roblox Studio: traverse the causeway from both ends; verify all sections are connected, collision-safe and reachable after respawn.
+- [ ] Roblox Studio: collect all four fragments in two-player play; verify independent progress, duplicate rejection and one-time rewards.
+- [ ] Roblox Studio: leave/rejoin between fragments; verify progress persistence and HUD synchronization.
+- [ ] Roblox Studio: test the island and UI on desktop, tablet and narrow mobile screens; inspect particle cost and text fit.
