@@ -74,5 +74,10 @@ local ArtifactCatalog = {
         Description = "Повышает шанс вылупить питомца высшей редкости из яйца.",
         HatchBonus = 0.12, Weight = 0,
     },
+    StarEaterSigil = {
+        Id = "StarEaterSigil", Name = "Печать Пожирателя звёзд", Rarity = "Легендарный",
+        Description = "Увеличивает урон по боссам на 8%. Сила печати растёт с её уровнем.",
+        BossDamageBonus = 0.08, Weight = 0, BossOnly = true,
+    },
 }
 return ArtifactCatalog
