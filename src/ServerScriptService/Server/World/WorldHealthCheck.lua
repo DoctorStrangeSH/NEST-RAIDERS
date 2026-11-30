@@ -463,6 +463,31 @@ function WorldHealthCheck:Check()
                 fail("Нет анимируемой части Стража: " .. partName)
             end
         end
+        local skyroot = ancient:FindFirstChild("SkyrootObservatory")
+        local skyrootPlatform = skyroot and skyroot:FindFirstChild("SkyrootObservatoryPlatform")
+        local skyrootCauseway = skyroot and skyroot:FindFirstChild("SkyrootCauseway")
+        local skyrootSpire = skyroot and skyroot:FindFirstChild("SkyrootObservatorySpire")
+        local skyrootSign = skyroot and skyroot:FindFirstChild("SkyrootObservatorySign")
+        if not skyrootPlatform or not skyrootPlatform:GetAttribute("SkyrootWalkable") then
+            fail("Нет доступной площадки Небесной обсерватории")
+        end
+        if not skyrootCauseway or not skyrootCauseway:GetAttribute("SkyrootWalkable") then
+            fail("Нет соединённой дороги к Небесной обсерватории")
+        end
+        if not skyrootSpire or not skyrootSign then
+            fail("Нет шпиля или указателя Небесной обсерватории")
+        end
+        local skyrootFragments = skyroot and skyroot:FindFirstChild("SkyrootFragments")
+        local skyrootFragmentCount = 0
+        for _, fragment in ipairs(skyrootFragments and skyrootFragments:GetChildren() or {}) do
+            if fragment:IsA("BasePart") and type(fragment:GetAttribute("SkyrootFragmentId")) == "string"
+                and fragment:FindFirstChild("CollectSkyrootFragmentPrompt") then
+                skyrootFragmentCount += 1
+            end
+        end
+        if skyrootFragmentCount < 4 then
+            fail(string.format("Осколки Небесной обсерватории: %d из 4", skyrootFragmentCount))
+        end
     end
 
     return #issues == 0, issues
