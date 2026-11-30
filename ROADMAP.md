@@ -1691,3 +1691,12 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [x] Add a responsive gear panel and open it from the Void Forge prompt.
 - [x] Fix the Void Forge station lookup to match the actual world anvil.
 - [ ] Roblox Studio: verify R6/R15 visuals, respawn persistence, all four crafting recipes, equip replacement, set bonus, boss damage and incoming damage reduction.
+
+
+### Sprint 4.94 — Voidwalker gear integrity and regression gate
+- [x] Add static checks for inventory normalization, duplicate instance rejection, four-slot ownership and the complete-set threshold.
+- [x] Lock server-side crafting checks for Void Frontier access, forge proximity, capacity, duplicate recipes and resource sufficiency.
+- [x] Assert all resource balances are validated before any currency or material is deducted.
+- [x] Cover equip/unequip ownership and slot matching, stat clamping, respawn refresh and health-ratio preservation.
+- [x] Verify all four catalog entries map to the intended slots and Voidwalker set.
+- [ ] Roblox Studio: test R6/R15 appearance, all four recipes, invalid remote payloads, insufficient resources, replacement/unequip, death/respawn, rejoin persistence and combat damage/defense in a two-player session.
