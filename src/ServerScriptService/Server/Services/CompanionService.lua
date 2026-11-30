@@ -156,6 +156,12 @@ local DEFINITIONS = {
         Detail = Color3.fromRGB(79, 105, 65),
         Kind = "HeartwoodGuardian",
     },
+    SkyrootWisp = {
+        Body = Color3.fromRGB(119, 164, 133),
+        Accent = Color3.fromRGB(205, 247, 181),
+        Detail = Color3.fromRGB(174, 218, 255),
+        Kind = "SkyrootWisp",
+    },
     StarEater = {
         Body = Color3.fromRGB(65, 53, 102),
         Accent = Color3.fromRGB(190, 145, 255),
@@ -890,6 +896,22 @@ local function buildPet(parent, companion, index)
             Vector3.new(1.0, 1.6, -0.1), definition.Accent, Enum.PartType.Wedge)
         makeShape(model, "RootTail", Vector3.new(0.65, 0.65, 1.45),
             Vector3.new(0, 1.0, -1.25), definition.Detail, Enum.PartType.Wedge)
+    elseif definition.Kind == "SkyrootWisp" then
+        makeShape(model, "SkyrootWispCore", Vector3.new(1.0, 1.2, 0.9),
+            Vector3.new(0, 1.8, 0.15), definition.Accent, Enum.PartType.Ball)
+        makeShape(model, "SkyrootWispHalo", Vector3.new(2.0, 0.18, 2.0),
+            Vector3.new(0, 2.8, 0), definition.Detail, Enum.PartType.Cylinder)
+        makeShape(model, "SkyrootWispCrown", Vector3.new(0.45, 1.0, 0.45),
+            Vector3.new(0, 3.0, 0.1), definition.Accent, Enum.PartType.Wedge)
+        for side = -1, 1, 2 do
+            makeShape(model, "SkyrootWispWing_" .. side, Vector3.new(0.35, 0.85, 1.25),
+                Vector3.new(side * 1.0, 1.75, -0.1), definition.Detail, Enum.PartType.Wedge)
+        end
+        local wispLight = Instance.new("PointLight")
+        wispLight.Color = definition.Accent
+        wispLight.Range = 14
+        wispLight.Brightness = 1.7
+        wispLight.Parent = body
     elseif definition.Kind == "Owl" then
         makeShape(model, "Beak", Vector3.new(0.42, 0.55, 0.42), Vector3.new(0, 1.65, 1.25), Color3.fromRGB(255, 193, 93), Enum.PartType.Wedge)
         makeShape(model, "LeftWing", Vector3.new(0.55, 1.15, 1.25), Vector3.new(-1.05, 1.25, -0.05), definition.Accent)
