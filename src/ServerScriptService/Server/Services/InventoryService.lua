@@ -200,6 +200,7 @@ local function makeSnapshot(profile)
                 GatherBonus = math.min(0.50, (tonumber(definition.GatherBonus) or 0) * (1 + (level - 1) * 0.25)),
                 ResearchBonus = math.min(0.50, (tonumber(definition.ResearchBonus) or 0) * (1 + (level - 1) * 0.25)),
                 HatchBonus = math.min(0.30, (tonumber(definition.HatchBonus) or 0) * (1 + (level - 1) * 0.25)),
+                BossDamageBonus = math.min(0.25, (tonumber(definition.BossDamageBonus) or 0) * (1 + (level - 1) * 0.25)),
                 DevOnly = artifact.DevOnly == true,
                 Equipped = equippedArtifacts[artifact.InstanceId] == true,
             })
@@ -492,11 +493,15 @@ function InventoryService:HandleRequest(player, payload)
         local coins = math.max(0, math.floor(tonumber(profile.Coins) or 0))
         if coins < 250 then return { Ok = false, Message = "Для создания артефакта нужно 250 монет." } end
         local totalWeight = 0
-        for _, definition in pairs(ArtifactCatalog) do totalWeight += definition.Weight end
+        for _, definition in pairs(ArtifactCatalog) do
+            if definition.BossOnly ~= true then totalWeight += math.max(0, tonumber(definition.Weight) or 0) end
+        end
         local roll, selected = math.random() * totalWeight, nil
         for _, definition in pairs(ArtifactCatalog) do
-            roll -= definition.Weight
-            if roll <= 0 then selected = definition break end
+            if definition.BossOnly ~= true then
+                roll -= math.max(0, tonumber(definition.Weight) or 0)
+                if roll <= 0 then selected = definition break end
+            end
         end
         selected = selected or ArtifactCatalog.RootSigil
         for material, cost in pairs(costs) do profile.Materials[material] = balances[material] - cost end
