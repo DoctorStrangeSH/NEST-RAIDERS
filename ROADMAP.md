@@ -1764,3 +1764,16 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: complete each preceding trial and verify the next biome unlocks only after both level and quest requirements are met.
 - [ ] Roblox Studio: test all return portals, relog persistence, and direct/remote attempts to enter locked zones.
 - [ ] Review Ancient Heights content breadth: WorldBuilder currently labels it as the first open platform of a larger biome slice; confirm it meets the intended 1.0 exploration target before calling the world complete.
+
+
+### Sprint 4.98 — Star Eater visual choreography and combat feedback
+- [x] Add a local-only phase aura and controlled star particles for the Star Eater; colors and intensity reflect phases I–III.
+- [x] Add a distinct phase-transition pulse, hit reaction and boss-core energy response.
+- [x] Add attack-specific visual telegraphs for Rift Slam, Void Pulse, Starfall and Collapse while retaining the server's ground warning markers as the authoritative dodge cues.
+- [x] Add restrained player camera/screen feedback for major phase changes, Collapse, incoming hits and victory.
+- [x] Keep all effects client-local and gated to the player's current Void Frontier session; do not change boss health, attack selection, damage, loot or PvP.
+- [x] Add source regression checks for all presentation hooks and local effect lifecycles.
+- [ ] Roblox Studio: verify each phase and all four attacks; compare warning marker timing with actual damage windows.
+- [ ] Roblox Studio: confirm one player's phase, hit flashes and camera effects never appear on another player's screen.
+- [ ] Roblox Studio: verify victory effects play once, stop idle particles, and do not replay after rejoin.
+- [ ] Roblox Studio: check mobile frame rate and visual clarity with the Voidwalker full-set aura active.
