@@ -10,6 +10,8 @@ local ProgressionService = require(ServerScriptService.Server.Services.Progressi
 local EconomyService = require(ServerScriptService.Server.Services.EconomyService)
 local CompanionService = require(ServerScriptService.Server.Services.CompanionService)
 local CompanionCatalog = require(ReplicatedStorage.Shared.Config.CompanionCatalog)
+local ArtifactCatalog = require(ReplicatedStorage.Shared.Config.ArtifactCatalog)
+local ArtifactBonusService = require(ServerScriptService.Server.Services.ArtifactBonusService)
 
 local VoidBossService = {}
 local MAX_HEALTH = 540
@@ -173,6 +175,33 @@ local function grantBossCompanion(player, profile)
     if not ok then warn("[NEST RAIDERS] Void boss reward follower refresh failed: " .. tostring(err)) end
 end
 
+local function grantBossArtifact(player, profile)
+    local definition = ArtifactCatalog.StarEaterSigil
+    if not definition then
+        warn("[NEST RAIDERS] Missing Star Eater boss artifact definition.")
+        return false
+    end
+    profile.Artifacts = type(profile.Artifacts) == "table" and profile.Artifacts or {}
+    for _, artifact in ipairs(profile.Artifacts) do
+        if type(artifact) == "table" and artifact.Id == definition.Id then
+            return false
+        end
+    end
+    if #profile.Artifacts >= 40 then
+        player:SetAttribute("LastNotice", "Коллекция артефактов заполнена: печать не выдана. Освободи место и обратись к награде босса.")
+        return false
+    end
+    table.insert(profile.Artifacts, {
+        Id = definition.Id,
+        Level = 1,
+        InstanceId = HttpService:GenerateGUID(false),
+        CraftedAt = os.time(),
+        Origin = "VoidBoss",
+        BossId = "StarEater",
+    })
+    return true
+end
+
 function VoidBossService:Init()
     self._locks = {}
     self._lastHit = {}
@@ -268,7 +297,8 @@ function VoidBossService:Init()
             if self._lastHit[player] and now - self._lastHit[player] < HIT_COOLDOWN then return end
             self._lastHit[player] = now
             local gearDamage = math.clamp(tonumber(player:GetAttribute("GearDamageBonus")) or 0, 0, 0.6)
-            local dealtDamage = math.max(1, math.floor(HIT_DAMAGE * (1 + gearDamage) + 0.5))
+            local artifactDamage = ArtifactBonusService:GetBossDamageBonus(profile)
+            local dealtDamage = math.max(1, math.floor(HIT_DAMAGE * (1 + gearDamage + artifactDamage) + 0.5))
             progress.VoidBossHealth = math.max(0, progress.VoidBossHealth - dealtDamage)
             player:SetAttribute("VoidBossHitPulse", (player:GetAttribute("VoidBossHitPulse") or 0) + 1)
             publish(player, profile, progress)
@@ -279,13 +309,18 @@ function VoidBossService:Init()
                 player:SetAttribute("VoidBossAttackType", "")
                 publish(player, profile, progress)
                 grantBossCompanion(player, profile)
+                local sigilGranted = grantBossArtifact(player, profile)
                 profile.Materials.Starshard += REWARD_STARSHARDS
                 player:SetAttribute("Starshard", profile.Materials.Starshard)
                 EconomyService:GrantCoins(player, REWARD_COINS, "Победа над Пожирателем звёзд")
                 local _, awardedXP, researchBonus, extraXP = ProgressionService:AddXP(player, REWARD_XP)
                 player:SetAttribute("VoidBossRewardReveal", true)
-                player:SetAttribute("LastNotice", "Пожиратель звёзд повержен! Получен уникальный питомец, +1 800 монет, "
-                    .. "+12 звёздных осколков и " .. ProgressionService:FormatXPReward(awardedXP, researchBonus, extraXP) .. "!")
+                local artifactRewardText = sigilGranted
+                    and " и легендарная «Печать Пожирателя звёзд»"
+                    or ""
+                player:SetAttribute("LastNotice", "Пожиратель звёзд повержен! Получен уникальный питомец"
+                    .. artifactRewardText .. ", +1 800 монет, +12 звёздных осколков и "
+                    .. ProgressionService:FormatXPReward(awardedXP, researchBonus, extraXP) .. "!")
                 return
             end
             player:SetAttribute("LastNotice", string.format(
