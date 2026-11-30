@@ -3136,12 +3136,12 @@ renderGear = function(data)
         detail.Font = Enum.Font.Gotham
         local upgradeCost = item.UpgradeCost
         local upgradeLine = upgradeCost
-            and string.format("\\nСлед. ур. %d: %d оск. · %d мат. · %d мон.",
+            and string.format("\nСлед. ур. %d: %d оск. · %d мат. · %d мон.",
                 upgradeCost.NextLevel, upgradeCost.Starshard, upgradeCost.MaterialAmount, upgradeCost.Coins)
-            or "\\nМАКСИМАЛЬНЫЙ УРОВЕНЬ"
+            or "\nМАКСИМАЛЬНЫЙ УРОВЕНЬ"
         detail.Text = slotNames[item.Slot] .. " · ур. " .. tostring(item.Level or 1) .. "/" .. tostring(item.MaxLevel or 5)
             .. " · " .. item.Description
-            .. string.format("\\nУрон +%d%% · Защита +%d%% · Здоровье +%d · Скорость +%d",
+            .. string.format("\nУрон +%d%% · Защита +%d%% · Здоровье +%d · Скорость +%d",
                 math.floor((item.DamageBonus or 0) * 100 + 0.5),
                 math.floor((item.DefenseBonus or 0) * 100 + 0.5),
                 item.MaxHealthBonus or 0, item.WalkSpeedBonus or 0)
