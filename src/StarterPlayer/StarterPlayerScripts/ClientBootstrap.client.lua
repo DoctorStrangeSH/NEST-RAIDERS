@@ -3005,6 +3005,7 @@ gearHint.TextXAlignment = Enum.TextXAlignment.Left
 gearHint.Parent = gearPanel
 
 local gearCraftButtons = {}
+local gearUpgradeButtons = {}
 local function makeGearCraftButton(name, itemId, position, label, color)
     local button = Instance.new("TextButton")
     button.Name = name
@@ -3083,6 +3084,7 @@ local function invokeGear(payload)
 end
 
 renderGear = function(data)
+    gearUpgradeButtons = {}
     for _, child in ipairs(gearList:GetChildren()) do
         if child:IsA("Frame") or child:IsA("TextLabel") then child:Destroy() end
     end
@@ -3111,7 +3113,7 @@ renderGear = function(data)
         local card = Instance.new("Frame")
         card.Name = "Gear_" .. tostring(item.InstanceId)
         card.LayoutOrder = index
-        card.Size = UDim2.new(1, -8, 0, 96)
+        card.Size = UDim2.new(1, -8, 0, 116)
         card.BackgroundColor3 = item.Equipped and Color3.fromRGB(58, 68, 103) or Color3.fromRGB(43, 48, 76)
         card.BorderSizePixel = 0
         card.Parent = gearList
@@ -3130,22 +3132,29 @@ renderGear = function(data)
         local detail = Instance.new("TextLabel")
         detail.BackgroundTransparency = 1
         detail.Position = UDim2.fromOffset(12, 32)
-        detail.Size = UDim2.new(1, -132, 0, 52)
+        detail.Size = UDim2.new(1, -132, 0, 78)
         detail.Font = Enum.Font.Gotham
-        detail.Text = slotNames[item.Slot] .. " · " .. item.Description
-            .. string.format("\nУрон +%d%% · Защита +%d%% · Здоровье +%d · Скорость +%d",
+        local upgradeCost = item.UpgradeCost
+        local upgradeLine = upgradeCost
+            and string.format("\\nСлед. ур. %d: %d оск. · %d мат. · %d мон.",
+                upgradeCost.NextLevel, upgradeCost.Starshard, upgradeCost.MaterialAmount, upgradeCost.Coins)
+            or "\\nМАКСИМАЛЬНЫЙ УРОВЕНЬ"
+        detail.Text = slotNames[item.Slot] .. " · ур. " .. tostring(item.Level or 1) .. "/" .. tostring(item.MaxLevel or 5)
+            .. " · " .. item.Description
+            .. string.format("\\nУрон +%d%% · Защита +%d%% · Здоровье +%d · Скорость +%d",
                 math.floor((item.DamageBonus or 0) * 100 + 0.5),
                 math.floor((item.DefenseBonus or 0) * 100 + 0.5),
                 item.MaxHealthBonus or 0, item.WalkSpeedBonus or 0)
+            .. upgradeLine
         detail.TextColor3 = Color3.fromRGB(190, 198, 222)
-        detail.TextSize = 9
+        detail.TextSize = 8
         detail.TextWrapped = true
         detail.TextXAlignment = Enum.TextXAlignment.Left
         detail.Parent = card
         local action = Instance.new("TextButton")
-        action.AnchorPoint = Vector2.new(1, 0.5)
-        action.Position = UDim2.new(1, -10, 0.5, 0)
-        action.Size = UDim2.fromOffset(104, 34)
+        action.AnchorPoint = Vector2.new(1, 0)
+        action.Position = UDim2.new(1, -10, 0, 12)
+        action.Size = UDim2.fromOffset(104, 32)
         action.BackgroundColor3 = item.Equipped and Color3.fromRGB(123, 82, 89) or Color3.fromRGB(83, 123, 111)
         action.Text = item.Equipped and "СНЯТЬ" or "НАДЕТЬ"
         action.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -3160,22 +3169,44 @@ renderGear = function(data)
             })
             if updated then renderGear(updated); showNotice(item.Equipped and "Предмет снят." or "Предмет надет.") end
         end)
+        local upgrade = Instance.new("TextButton")
+        upgrade.Name = "UpgradeGear"
+        upgrade.AnchorPoint = Vector2.new(1, 0)
+        upgrade.Position = UDim2.new(1, -10, 0, 56)
+        upgrade.Size = UDim2.fromOffset(104, 32)
+        upgrade.BackgroundColor3 = upgradeCost and Color3.fromRGB(105, 82, 153) or Color3.fromRGB(76, 80, 99)
+        upgrade.Text = upgradeCost and "УЛУЧШИТЬ" or "МАКС. УР."
+        upgrade.TextColor3 = Color3.fromRGB(255, 255, 255)
+        upgrade.TextSize = 9
+        upgrade.Font = Enum.Font.GothamBlack
+        upgrade.AutoButtonColor = upgradeCost ~= nil
+        upgrade.Active = upgradeCost ~= nil
+        upgrade.Visible = player:GetAttribute("CurrentBiome") == "VoidFrontier"
+        upgrade.Parent = card
+        addCorner(upgrade, 8)
+        table.insert(gearUpgradeButtons, upgrade)
+        upgrade.Activated:Connect(function()
+            if not upgradeCost then return end
+            local updated, message = invokeGear({ Action = "Upgrade", InstanceId = item.InstanceId })
+            if updated then renderGear(updated); showNotice(message or "Предмет улучшен.") end
+        end)
     end
 end
 
 local function updateGearLayout()
     local inVoid = player:GetAttribute("CurrentBiome") == "VoidFrontier"
     for _, button in ipairs(gearCraftButtons) do button.Visible = inVoid end
+    for _, button in ipairs(gearUpgradeButtons) do button.Visible = inVoid end
     if inVoid then
         gearStats.Position = UDim2.fromOffset(16, 190)
         gearList.Position = UDim2.fromOffset(14, 258)
         gearList.Size = UDim2.new(1, -28, 1, -272)
-        gearHint.Text = "Кузница пустоты создаёт четыре уникальных предмета. Каждый слот можно заменить отдельно."
+        gearHint.Text = "Кузница пустоты: создавай и улучшай экипировку до V уровня. Материалы списываются только после полной проверки."
     else
         gearStats.Position = UDim2.fromOffset(16, 96)
         gearList.Position = UDim2.fromOffset(14, 164)
         gearList.Size = UDim2.new(1, -28, 1, -178)
-        gearHint.Text = "Четыре слота персонажа. Надетые предметы меняют характеристики и внешний вид. Крафт доступен у Кузницы пустоты."
+        gearHint.Text = "Четыре слота персонажа. Уровни экипировки усиливают характеристики. Крафт и улучшение доступны у Кузницы пустоты."
     end
 end
 
