@@ -2354,3 +2354,27 @@ assert 'Level = 1, CraftedAt = os.time()' in gear_upgrade_source
 assert 'Action = "Upgrade"' in gear_upgrade_client
 assert 'gearUpgradeButtons' in gear_upgrade_client
 assert 'upgrade.Text = upgradeCost and "УЛУЧШИТЬ" or "МАКС. УР."' in gear_upgrade_client
+
+
+# Sprint 4.97 — unique Star Eater sigil and boss-only artifact progression.
+artifact_catalog_source = Path("src/ReplicatedStorage/Shared/Config/ArtifactCatalog.lua").read_text()
+artifact_bonus_source = Path("src/ServerScriptService/Server/Services/ArtifactBonusService.lua").read_text()
+artifact_inventory_source = Path("src/ServerScriptService/Server/Services/InventoryService.lua").read_text()
+void_boss_source = Path("src/ServerScriptService/Server/Services/VoidBossService.lua").read_text()
+forgotten_boss_source = Path("src/ServerScriptService/Server/Services/ForgottenHeartBossService.lua").read_text()
+ancient_temple_boss_source = Path("src/ServerScriptService/Server/Services/AncientTempleBossService.lua").read_text()
+assert 'StarEaterSigil = {' in artifact_catalog_source
+assert 'BossDamageBonus = 0.08, Weight = 0, BossOnly = true' in artifact_catalog_source
+assert 'function ArtifactBonusService:GetBossDamageBonus(profile)' in artifact_bonus_source
+assert 'scaledBonus = (tonumber(definition.BossDamageBonus) or 0) * (1 + (level - 1) * 0.25)' in artifact_bonus_source
+assert 'return math.clamp(totalBonus, 0, 0.25)' in artifact_bonus_source
+assert 'BossDamageBonus = math.min(0.25' in artifact_inventory_source
+assert 'if definition.BossOnly ~= true then totalWeight +=' in artifact_inventory_source
+assert 'if definition.BossOnly ~= true then' in artifact_inventory_source
+assert 'local function grantBossArtifact(player, profile)' in void_boss_source
+assert 'if type(artifact) == "table" and artifact.Id == definition.Id then' in void_boss_source
+assert 'Origin = "VoidBoss"' in void_boss_source and 'BossId = "StarEater"' in void_boss_source
+assert 'local sigilGranted = grantBossArtifact(player, profile)' in void_boss_source
+for boss_source in (void_boss_source, forgotten_boss_source, ancient_temple_boss_source):
+    assert 'ArtifactBonusService:GetBossDamageBonus(profile)' in boss_source
+    assert 'gearDamage + artifactDamage' in boss_source
