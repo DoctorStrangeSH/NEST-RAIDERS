@@ -103,6 +103,88 @@ local function syncAttributes(player, profile)
     player:SetAttribute("Coins", profile.Coins)
 end
 
+-- Cosmetic carried-egg rack: profile inventory remains authoritative.
+-- The first three real inventory entries are shown as welded avatar props.
+local CARRY_EGG_COLORS = {
+    Meadow = Color3.fromRGB(255, 224, 153),
+    EmeraldWilds = Color3.fromRGB(124, 208, 137),
+    FrostHighlands = Color3.fromRGB(150, 218, 245),
+    Emberlands = Color3.fromRGB(244, 139, 91),
+    CrystalRealm = Color3.fromRGB(180, 153, 255),
+    AncientHeights = Color3.fromRGB(237, 202, 117),
+    VoidFrontier = Color3.fromRGB(167, 130, 239),
+}
+
+local function syncCarryVisuals(player, profile)
+    local character = player.Character
+    if not character then return end
+    local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    if not torso or not torso:IsA("BasePart") then return end
+
+    local previous = character:FindFirstChild("CarriedEggRack")
+    if previous then previous:Destroy() end
+
+    local inventory = type(profile.EggInventory) == "table" and profile.EggInventory or {}
+    local visibleCount = math.min(#inventory, 3)
+    player:SetAttribute("EggCarryVisualCount", visibleCount)
+    if visibleCount == 0 then return end
+
+    local rack = Instance.new("Folder")
+    rack.Name = "CarriedEggRack"
+    rack.Parent = character
+
+    for index = 1, visibleCount do
+        local eggData = inventory[index]
+        local biomeId = type(eggData) == "table" and eggData.BiomeId or "Meadow"
+        local color = CARRY_EGG_COLORS[biomeId] or CARRY_EGG_COLORS.Meadow
+        local xOffset = (index - (visibleCount + 1) / 2) * 0.52
+        local yOffset = visibleCount == 3 and (index == 2 and 0.22 or -0.12) or 0
+        local body = Instance.new("Part")
+        body.Name = "CarriedEgg_" .. index
+        body.Shape = Enum.PartType.Ball
+        body.Size = Vector3.new(0.62, 0.82, 0.62)
+        body.Color = color
+        body.Material = Enum.Material.SmoothPlastic
+        body.CanCollide = false
+        body.CanTouch = false
+        body.CanQuery = false
+        body.Massless = true
+        body.Anchored = false
+        body.CFrame = torso.CFrame * CFrame.new(xOffset, yOffset, 0.58)
+        body.Parent = rack
+
+        local shellWeld = Instance.new("WeldConstraint")
+        shellWeld.Part0 = torso
+        shellWeld.Part1 = body
+        shellWeld.Parent = body
+
+        local band = Instance.new("Part")
+        band.Name = "CarriedEggBand_" .. index
+        band.Shape = Enum.PartType.Cylinder
+        band.Size = Vector3.new(0.64, 0.11, 0.64)
+        band.Color = Color3.fromRGB(255, 248, 224)
+        band.Material = Enum.Material.SmoothPlastic
+        band.CanCollide = false
+        band.CanTouch = false
+        band.CanQuery = false
+        band.Massless = true
+        band.Anchored = false
+        band.CFrame = body.CFrame * CFrame.Angles(0, 0, math.rad(90))
+        band.Parent = rack
+
+        local bandWeld = Instance.new("WeldConstraint")
+        bandWeld.Part0 = body
+        bandWeld.Part1 = band
+        bandWeld.Parent = band
+    end
+end
+
+local function syncPlayerEggState(player, profile)
+    syncAttributes(player, profile)
+    player:SetAttribute("EggCapacity", EGG_CAPACITY)
+    syncCarryVisuals(player, profile)
+end
+
 local function chooseCompanion(eggId, profile)
     local eggDefinition
     for _, biome in pairs(BiomeCatalog) do
@@ -150,7 +232,7 @@ function EggService:Collect(player, egg)
         InstanceId = tostring(os.time()) .. "_" .. tostring(math.random(100000, 999999)),
         CollectedAt = os.time(),
     })
-    syncAttributes(player, profile)
+    syncPlayerEggState(player, profile)
     local biome = BiomeCatalog[biomeId] or BiomeCatalog.Meadow
     player:SetAttribute("LastNotice", "Ты подобрал: " .. (biome.Eggs[biome.DefaultEggId].Name or "яйцо") .. "!")
 
@@ -345,7 +427,7 @@ function EggService:_HatchUnlocked(player, station)
         table.insert(profile.ActiveCompanions, companion.InstanceId)
     end
 
-    syncAttributes(player, profile)
+    syncPlayerEggState(player, profile)
     player:SetAttribute("ActiveCompanionCount", #profile.ActiveCompanions)
     -- Commit the pet and counters first; visual refresh is a secondary effect.
     -- A broken model should not prevent the successful hatch notification.
@@ -492,9 +574,12 @@ function EggService:Init()
         local function syncWhenReady()
             if not player:GetAttribute("ProfileLoaded") then return end
             local profile = PlayerDataService:GetProfile(player)
-            if profile then syncAttributes(player, profile) end
+            if profile then syncPlayerEggState(player, profile) end
         end
         player:GetAttributeChangedSignal("ProfileLoaded"):Connect(syncWhenReady)
+        player.CharacterAdded:Connect(function()
+            task.defer(syncWhenReady)
+        end)
         syncWhenReady()
     end
     Players.PlayerAdded:Connect(bindPlayer)
