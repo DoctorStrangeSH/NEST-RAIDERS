@@ -202,6 +202,9 @@ local function applyVisuals(player, profile)
     local rightHand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
     local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
     local head = character:FindFirstChild("Head")
+    local torsoWidth = torso and torso.Size.X or 2
+    local torsoHeight = torso and torso.Size.Y or 2
+    local torsoDepth = torso and torso.Size.Z or 1
 
     if weapon and rightHand then
         local handScale = math.clamp(rightHand.Size.Y / 2, 0.65, 1.15)
@@ -322,7 +325,7 @@ local function applyVisuals(player, profile)
         local setCore = makeVisualPart(folder, "VoidwalkerSetCore",
             Vector3.new(0.3, 0.3, 0.3),
             Color3.fromRGB(214, 174, 255), Enum.Material.Neon, Enum.PartType.Ball)
-        weldTo(setCore, torso, CFrame.new(0, height * 0.15, -depth * 0.62))
+        weldTo(setCore, torso, CFrame.new(0, torsoHeight * 0.15, -torsoDepth * 0.62))
         addGearParticles(setCore, "VoidwalkerSetParticles", Color3.fromRGB(190, 145, 255), 7, 1.1)
     end
 end
