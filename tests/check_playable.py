@@ -2519,3 +2519,6 @@ assert 'if not exclusiveReward then' in collection_service
 assert 'entry.WorldExclusive' in client
 assert 'definitionA.WorldExclusive' in inventory and 'definitionB.WorldExclusive' in inventory
 assert 'SkyrootFragments = {}' in profile_template
+
+# The observatory reward notice resolves its name from the shared catalog, not an out-of-scope local.
+assert 'CompanionCatalog[REWARD_COMPANION_ID].Name' in skyroot_service
