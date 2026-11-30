@@ -1368,3 +1368,12 @@ Static regression checks cover species preferences, destination collection, weig
 - [ ] Test two players independently collecting the same world fragments; verify both players can complete their own saved sets.
 - [ ] Attempt collection outside Ancient Heights, while dead, and from beyond prompt distance; verify no progress or reward.
 - [ ] Check the Ancient Heights panel at desktop and mobile widths; verify the observatory row does not clip the boss HUD or overlap secret rows.
+
+
+## Sprint 5.00 — Skyroot Wisp world-exclusive companion
+- [ ] Complete the Skyroot Observatory fragments on a test profile; verify one Skyroot Wisp is granted.
+- [ ] Confirm the follower model is visible and correctly follows on R6 and R15 characters.
+- [ ] Rejoin and return to the Observatory; confirm the Wisp remains in the collection and cannot be granted twice.
+- [ ] Open the Collection Book; confirm the Wisp is labeled as an Observatory reward with no egg or hatch percentage.
+- [ ] Attempt to breed the Wisp with an ordinary companion; confirm the server rejects the request and preserves both companions.
+- [ ] Complete the reward while already having three active companions; confirm the Wisp is still owned and can be equipped later.
