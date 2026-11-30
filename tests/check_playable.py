@@ -2395,3 +2395,62 @@ assert 'syncPlayerEggState(player, profile)' in egg_service_release
 assert 'player.CharacterAdded:Connect(function()' in egg_service_release
 assert 'Яйца: %d / %d' in egg_client_release
 assert '"EggCapacity"' in egg_client_release
+
+
+# Release 1.0 / Milestone 2 — seven-zone progression graph and trial gates.
+biome_catalog_source = Path("src/ReplicatedStorage/Shared/Config/BiomeCatalog.lua").read_text()
+progression_source = Path("src/ServerScriptService/Server/Services/ProgressionService.lua").read_text()
+fire_trial_source = Path("src/ServerScriptService/Server/Services/FireTrialService.lua").read_text()
+crystal_trial_source = Path("src/ServerScriptService/Server/Services/CrystalTrialService.lua").read_text()
+ancient_temple_boss_source = Path("src/ServerScriptService/Server/Services/AncientTempleBossService.lua").read_text()
+
+zone_rows = re.findall(
+    r'\{ Id = "([^"]+)", DisplayName = "[^"]+", RequiredLevel = (\d+), RequiredQuest = (nil|"[^"]+")',
+    game_config,
+)
+zone_ids = [zone_id for zone_id, _, _ in zone_rows]
+assert len(zone_ids) == 7, f"Expected seven main travel zones, got {zone_ids}"
+assert len(zone_ids) == len(set(zone_ids)), "Progression zone IDs must be unique"
+assert zone_ids == [
+    "StarterIsland", "EmeraldWilds", "FrostHighlands", "Emberlands",
+    "CrystalRealm", "AncientHeights", "VoidFrontier",
+]
+zone_levels = [int(level) for _, level, _ in zone_rows]
+assert zone_levels == sorted(zone_levels), "Biome level requirements must increase in travel order"
+assert zone_levels == [1, 5, 12, 22, 35, 50, 75]
+
+portal_targets = re.findall(
+    r'makeBiomePortal\(\s*[^,]+,\s*"[^"]+",\s*Vector3\.new\([^)]*\),\s*'
+    r'Color3\.fromRGB\([^)]*\),\s*"([^"]+)"',
+    world,
+)
+assert portal_targets, "World must contain generated biome travel portals"
+assert set(portal_targets).issubset(set(zone_ids)), (
+    f"Portal targets without progression definitions: {sorted(set(portal_targets) - set(zone_ids))}"
+)
+assert set(zone_ids).issubset(set(portal_targets)), (
+    f"Progression zones missing a portal route: {sorted(set(zone_ids) - set(portal_targets))}"
+)
+assert 'prompt.Name = "ZoneTravelPrompt"' in world
+assert 'descendant.Name == "ZoneTravelPrompt"' in progression_source
+assert 'self:CanEnterZone(player, zoneId)' in progression_source
+assert 'profile.UnlockedZones[zone.Id] = true' in progression_source
+
+# Each quest referenced by a zone must have a real server-side completion writer.
+quest_writers = {
+    "emerald_trial": progression_source,
+    "frost_trial": progression_source,
+    "ember_trial": fire_trial_source,
+    "crystal_trial": crystal_trial_source,
+    "ancient_temple_boss": ancient_temple_boss_source,
+}
+for quest_id, source in quest_writers.items():
+    assert f'profile.CompletedQuests.{quest_id} = true' in source, (
+        f"Progression gate {quest_id} has no server-side completion writer"
+    )
+    assert f'"{quest_id}"' in game_config, f"Quest {quest_id} is not referenced by zone configuration"
+
+# Egg-only Forgotten Cave is a real secret sub-area, not an accidental ninth main travel zone.
+assert 'ForgottenCave = {' in biome_catalog_source
+assert 'local forgottenCave' in world and 'ForgottenCaveCache' in world
+assert "ForgottenCave" not in zone_ids
