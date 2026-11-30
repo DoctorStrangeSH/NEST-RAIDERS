@@ -2373,6 +2373,7 @@ assert 'if definition.BossOnly ~= true then totalWeight +=' in artifact_inventor
 assert 'if definition.BossOnly ~= true then' in artifact_inventory_source
 assert 'local function grantBossArtifact(player, profile)' in void_boss_source
 assert 'if type(artifact) == "table" and artifact.Id == definition.Id then' in void_boss_source
+assert "Unique boss rewards bypass the normal crafting capacity" in void_boss_source
 assert 'Origin = "VoidBoss"' in void_boss_source and 'BossId = "StarEater"' in void_boss_source
 assert 'local sigilGranted = grantBossArtifact(player, profile)' in void_boss_source
 for boss_source in (void_boss_source, forgotten_boss_source, ancient_temple_boss_source):
