@@ -187,10 +187,8 @@ local function grantBossArtifact(player, profile)
             return false
         end
     end
-    if #profile.Artifacts >= 40 then
-        player:SetAttribute("LastNotice", "Коллекция артефактов заполнена: печать не выдана. Освободи место и обратись к награде босса.")
-        return false
-    end
+    -- Unique boss rewards bypass the normal crafting capacity so a full
+    -- collection can never permanently lose a one-time progression reward.
     table.insert(profile.Artifacts, {
         Id = definition.Id,
         Level = 1,
