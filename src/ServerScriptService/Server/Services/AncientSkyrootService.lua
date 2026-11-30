@@ -173,7 +173,7 @@ function AncientSkyrootService:Init()
                     EconomyService:GrantCoins(player, REWARD_COINS, "Небесная обсерватория")
                     local _, awardedXP, researchBonus, extraXP = ProgressionService:AddXP(player, REWARD_XP)
                     player:SetAttribute("LastNotice", "Небесная обсерватория восстановлена! Получен уникальный питомец "
-                        .. definition.Name .. " · +8 лунных лепестков · +5 звёздных осколков · +600 монет · "
+                        .. CompanionCatalog[REWARD_COMPANION_ID].Name .. " · +8 лунных лепестков · +5 звёздных осколков · +600 монет · "
                         .. ProgressionService:FormatXPReward(awardedXP, researchBonus, extraXP) .. ".")
                 end)
                 INTERACTION_LOCKS[player] = nil
