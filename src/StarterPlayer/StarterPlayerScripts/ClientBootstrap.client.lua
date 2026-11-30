@@ -6987,13 +6987,16 @@ local function updateBiomeTrialPanel()
         tonumber(player:GetAttribute("ForgottenCaveCrystalProgress")) or 0, 0, 3) or 0
     local caveCacheOpened = isAncient and player:GetAttribute("ForgottenCaveCacheOpened") == true
     local showCaveSecret = isAncient and (caveCrystalProgress > 0 or caveCacheOpened)
+    local skyrootFragmentCount = isAncient and math.clamp(tonumber(player:GetAttribute("SkyrootFragmentCount")) or 0, 0, 4) or 0
+    local skyrootCompleted = isAncient and player:GetAttribute("SkyrootObservatoryCompleted") == true
+    local showSkyrootSecret = isAncient and (skyrootFragmentCount > 0 or skyrootCompleted)
     local caveBossUnlocked = isAncient and player:GetAttribute("ForgottenHeartBossUnlocked") == true
     local caveBossCompleted = isAncient and player:GetAttribute("ForgottenHeartBossCompleted") == true
     local voidBossCompleted = isVoid and player:GetAttribute("VoidBossCompleted") == true
 
     trialPanel.Position = (isEmber or isCrystal) and UDim2.new(1, -12, 0, 286)
         or (isAncient and UDim2.new(1, -12, 0, 196) or UDim2.new(1, -12, 0, 184))
-    local secretRows = (showGroveSecret and 1 or 0) + (showCaveSecret and 1 or 0)
+    local secretRows = (showGroveSecret and 1 or 0) + (showCaveSecret and 1 or 0) + (showSkyrootSecret and 1 or 0)
     trialPanel.Size = UDim2.fromOffset(236,
         secretRows > 0 and (142 + secretRows * 20)
             or ((isVoid or isEmber or isCrystal or ancientBossActive or caveBossUnlocked) and 142 or 112))
@@ -7037,6 +7040,11 @@ local function updateBiomeTrialPanel()
             trialDescription.Text ..= caveCacheOpened
                 and "\nСЕРДЦЕ ПЕЩЕРЫ: СОКРОВИЩЕ НАЙДЕНО"
                 or string.format("\nПЕЩЕРА: КРИСТАЛЛЫ %d / 3", caveCrystalProgress)
+        end
+        if showSkyrootSecret then
+            trialDescription.Text ..= skyrootCompleted
+                and "\\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: ВОССТАНОВЛЕНА"
+                or string.format("\\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: %d / 4", skyrootFragmentCount)
         end
         bossBarBack.Visible = ancientBossActive
         bossStatus.Visible = count >= 3 and completed
@@ -7182,6 +7190,7 @@ for _, attribute in ipairs({
     "AncientTempleBossHealth", "AncientTempleBossCompleted", "AncientTempleBossWindup",
     "AncientTempleBossAttackType", "AncientTempleBossPhase",
     "WhisperingGroveRuneProgress", "WhisperingGroveCacheOpened",
+    "SkyrootFragmentCount", "SkyrootObservatoryCompleted",
     "ForgottenCaveCrystalProgress", "ForgottenCaveCacheOpened",
     "ForgottenHeartBossHealth", "ForgottenHeartBossPhase", "ForgottenHeartBossCompleted",
     "ForgottenHeartBossUnlocked", "ForgottenHeartBossWindup", "ForgottenHeartBossAttackType",
