@@ -2322,3 +2322,32 @@ assert 'if stats.SetBonus and torso then' in gear_visual_source
 assert 'emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"' in gear_visual_source
 assert "trail.Lifetime = 0.16" in gear_visual_source
 assert 'aura.Name = "VoidwalkerSetAura"' in gear_visual_source
+
+
+# Sprint 4.96 — server-authoritative gear upgrade progression.
+gear_upgrade_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+gear_upgrade_client = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+assert "local MAX_GEAR_LEVEL = 5" in gear_upgrade_source
+assert "local GEAR_UPGRADE_RATE = 0.12" in gear_upgrade_source
+assert "item.Level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)" in gear_upgrade_source
+assert "local function getGearMultiplier(item)" in gear_upgrade_source
+assert "local function getUpgradeCost(item)" in gear_upgrade_source
+assert "if payload.Action == \"Upgrade\" then" in gear_upgrade_source
+upgrade_start = gear_upgrade_source.index('if payload.Action == "Upgrade" then')
+upgrade_end = gear_upgrade_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then', upgrade_start)
+upgrade_block = gear_upgrade_source[upgrade_start:upgrade_end]
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in upgrade_block
+assert 'ProgressionService:CanEnterZone(player, "VoidFrontier")' in upgrade_block
+assert '(root.Position - station.Position).Magnitude > 18' in upgrade_block
+assert 'if not selected then' in upgrade_block
+assert 'local cost = getUpgradeCost(selected)' in upgrade_block
+assert 'selected.Level = cost.NextLevel' in upgrade_block
+assert 'if balance < amount then' in upgrade_block
+assert upgrade_block.index('if balance < amount then') < upgrade_block.index('profile.Coins = balances.Coins - amount')
+assert upgrade_block.index('if balance < amount then') < upgrade_block.index('profile.Materials[resource] = balances[resource] - amount')
+assert 'UpgradeCost = getUpgradeCost(item)' in gear_upgrade_source
+assert 'Level = item.Level or 1, MaxLevel = MAX_GEAR_LEVEL' in gear_upgrade_source
+assert 'Level = 1, CraftedAt = os.time()' in gear_upgrade_source
+assert 'Action = "Upgrade"' in gear_upgrade_client
+assert 'gearUpgradeButtons' in gear_upgrade_client
+assert 'upgrade.Text = upgradeCost and "УЛУЧШИТЬ" or "МАКС. УР."' in gear_upgrade_client
