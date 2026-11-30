@@ -1792,3 +1792,18 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: collect all four fragments in two-player play; verify independent progress, duplicate rejection and one-time rewards.
 - [ ] Roblox Studio: leave/rejoin between fragments; verify progress persistence and HUD synchronization.
 - [ ] Roblox Studio: test the island and UI on desktop, tablet and narrow mobile screens; inspect particle cost and text fit.
+
+
+### Sprint 5.00 — World-exclusive companion: Skyroot Wisp
+- [x] Add Skyroot Wisp as a Legendary world-exclusive species with zero hatch weight and a clear acquisition source.
+- [x] Grant exactly one Skyroot Wisp when a player completes the four-fragment Skyroot Observatory objective.
+- [x] Persist species discovery and acquisition biome; keep the reward safe against repeat claims and profile rejoin.
+- [x] Add a dedicated companion follower model with a luminous core, halo, crown, wing accents and local light.
+- [x] Extend Collection Book metadata and UI to distinguish world-exclusive rewards from hatchable and boss-exclusive species.
+- [x] Prevent world-exclusive reward companions from entering the breeding pool.
+- [x] Add the Skyroot fragment progress table to the default profile template and add regression coverage.
+- [ ] Roblox Studio: complete the observatory objective; verify one Skyroot Wisp appears in collection and follows the player.
+- [ ] Roblox Studio: rejoin and revisit the observatory; verify the pet and discovery persist and no duplicate is granted.
+- [ ] Roblox Studio: verify Skyroot Wisp shows its world-exclusive acquisition label and has no egg hatch chance.
+- [ ] Roblox Studio: attempt to breed Skyroot Wisp; verify the server rejects the request without consuming either parent.
+- [ ] Roblox Studio: verify active companion limit, follower refresh, R6/R15 and mobile readability.
