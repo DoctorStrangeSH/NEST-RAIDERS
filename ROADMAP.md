@@ -1726,3 +1726,17 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [x] Add static regression assertions for upgrade validation, atomic cost checks, level clamping and UI wiring.
 - [ ] Roblox Studio: test all four item paths through levels I–V, insufficient balances, forged IDs, max-level rejection, respawn and rejoin persistence.
 - [ ] Roblox Studio: validate final combat balance with mixed-level and full-set equipment in boss fights and two-player raids.
+
+
+### Sprint 4.97 — Star Eater boss relic and combat specialization
+- [x] Add the unique legendary Star Eater Sigil to the existing artifact catalog; keep it excluded from random artifact crafting.
+- [x] Grant the sigil once as a guaranteed reward for the first Star Eater victory, with duplicate protection and existing artifact collection capacity validation.
+- [x] Add a server-authoritative boss-damage bonus resolver that reads only owned and equipped artifacts.
+- [x] Scale the sigil's boss damage bonus by artifact level and cap total bonus from equipped artifacts at 25%.
+- [x] Apply the bonus to player damage against the Star Eater, Forgotten Heart Guardian and Ancient Temple Guardian without changing incoming damage or PvP calculations.
+- [x] Include the boss damage effect in the existing inventory snapshot and artifact description.
+- [x] Add regression assertions for boss-only crafting exclusion, reward ownership, level scaling and all three boss integrations.
+- [ ] Roblox Studio: defeat the Star Eater and verify exactly one sigil is added to the existing artifact collection.
+- [ ] Roblox Studio: equip/unequip the sigil and compare boss damage with no sigil, level I and higher artifact levels.
+- [ ] Roblox Studio: confirm the relic does not affect egg crafting, PvP duels, raid core damage or incoming boss attacks.
+- [ ] Roblox Studio: verify collection capacity behavior and save/rejoin persistence.
