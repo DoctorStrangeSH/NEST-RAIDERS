@@ -402,6 +402,18 @@ local CompanionCatalog = {
         FavoriteFood = "Звёздный нектар", FavoriteToy = "CozyPlush",
         PetMoodBonus = 14, PlayMoodBonus = 11,
     },
+    SkyrootWisp = {
+        Id = "SkyrootWisp", Name = "Дух Небесного корня", Rarity = "Легендарный",
+        Income = 205, Weight = 0, WorldExclusive = true,
+        AcquisitionLabel = "Только за восстановление Небесной обсерватории",
+        AcquisitionBiome = "Небесная обсерватория",
+        Description = "Светлый дух, пробуждённый четырьмя осколками небесного корня. Он парит рядом с тем, кто восстановил древнюю обсерваторию.",
+        Personality = "Созерцательный", PersonalityDescription = "Любит высоту, тихие рассветы и сияние древних звёзд.",
+        ActivityPeriod = "Night", NightGlowColor = Color3.fromRGB(190, 235, 171),
+        FavoritePlace = "HighGround", WeatherPreference = "Clear",
+        FavoriteFood = "Звёздный нектар", FavoriteToy = "WindSpinner",
+        PetMoodBonus = 12, PlayMoodBonus = 12,
+    },
     Riftling = {
         Id = "Riftling", Name = "Разломыш", Rarity = "Редкий",
         Income = 260, Weight = 60, EggId = "VoidEgg",
