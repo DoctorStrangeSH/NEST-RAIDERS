@@ -6630,7 +6630,7 @@ local function renderCollectionBook(data)
         if entry.Discovered then
             local origin = entry.DiscoveredBiome and ("  ·  Найден: " .. tostring(entry.BiomeName)) or ""
             local oddsText = ""
-            if not entry.BossExclusive and not entry.HybridOnly and (entry.HatchChance or 0) > 0 then
+            if not entry.BossExclusive and not entry.WorldExclusive and not entry.HybridOnly and (entry.HatchChance or 0) > 0 then
                 local baseChance = tonumber(entry.BaseHatchChance)
                 if baseChance and baseChance ~= entry.HatchChance then
                     oddsText = string.format("  ·  %s: %d%% (база %d%%)",
@@ -6641,9 +6641,9 @@ local function renderCollectionBook(data)
             end
             details.Text = string.format("%s  ·  В коллекции: %d  ·  +%d монет / 10 сек.%s%s",
                 entry.Rarity, entry.OwnedCount, entry.Income, origin, oddsText)
-        elseif entry.BossExclusive then
+        elseif entry.BossExclusive or entry.WorldExclusive then
             details.Text = string.format("%s  ·  %s", entry.Rarity,
-                entry.AcquisitionLabel or "Только за победу над боссом")
+                entry.AcquisitionLabel or "Только за особое достижение")
         elseif entry.HybridOnly then
             details.Text = string.format("%s  ·  Только через разведение", entry.Rarity)
         else
