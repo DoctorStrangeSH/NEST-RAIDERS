@@ -1700,3 +1700,16 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [x] Cover equip/unequip ownership and slot matching, stat clamping, respawn refresh and health-ratio preservation.
 - [x] Verify all four catalog entries map to the intended slots and Voidwalker set.
 - [ ] Roblox Studio: test R6/R15 appearance, all four recipes, invalid remote payloads, insufficient resources, replacement/unequip, death/respawn, rejoin persistence and combat damage/defense in a two-player session.
+
+
+### Sprint 4.95 — Voidwalker visual fidelity and combat presentation
+- [x] Replace fixed-size torso/head armor placement with avatar-part-relative sizing for R6 and R15 rigs.
+- [x] Add layered Riftblade details, a weapon energy trail and a grip/guard/pommel silhouette.
+- [x] Add layered Voidplate chest core and shoulder accents.
+- [x] Add Starhelm side guards, crest and controlled sparkle emitter.
+- [x] Add a layered Nebula Cloak silhouette and subtle nebula particles.
+- [x] Add a restrained full-set Highlight and particle core when all four Voidwalker pieces are equipped.
+- [x] Preserve existing server-authoritative gear damage/defense modifiers in Void, Ancient Temple, Forgotten Heart and raid combat.
+- [x] Add static regression assertions for rig fallbacks, proportional sizing, named visual components and full-set activation.
+- [ ] Roblox Studio: visually inspect R6/R15 attachment alignment, weapon grip/trail, cape clipping, particle cost and full-set aura on desktop/mobile.
+- [ ] Roblox Studio: verify actual damage/defense changes against all four combat modes with one-piece and four-piece loadouts.
