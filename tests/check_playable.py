@@ -2332,6 +2332,9 @@ assert "local GEAR_UPGRADE_RATE = 0.12" in gear_upgrade_source
 assert "item.Level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)" in gear_upgrade_source
 assert "local function getGearMultiplier(item)" in gear_upgrade_source
 assert "local function getUpgradeCost(item)" in gear_upgrade_source
+assert "local multiplier = getGearMultiplier(item)" in gear_upgrade_source
+assert "DamageBonus = (definition.DamageBonus or 0) * multiplier" in gear_upgrade_source
+assert "DefenseBonus = (definition.DefenseBonus or 0) * multiplier" in gear_upgrade_source
 assert "if payload.Action == \"Upgrade\" then" in gear_upgrade_source
 upgrade_start = gear_upgrade_source.index('if payload.Action == "Upgrade" then')
 upgrade_end = gear_upgrade_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then', upgrade_start)
