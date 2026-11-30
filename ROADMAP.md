@@ -26,7 +26,7 @@ Status legend: [x] done · [ ] not done · [~] in progress
 - [x] Companion passive income prototype.
 - [x] Minimal HUD for coins, eggs, companions, and level.
 - [x] Server-assigned personal nest plots with ownership labels and private hatch validation.
-- [ ] Carry animation and world egg inventory UI.
+- [x] Server-synced carried-egg avatar visuals (up to three biome-tinted eggs) and a live EggCount / EggCapacity HUD counter; visuals rebuild after respawn.
 - [x] First stylized placeholder companion models follow the owner (maximum 3 visible).
 - [x] Server-authoritative companion collection inventory with unique instance IDs.
 - [x] Equip / unequip up to 3 active companions through a touch-friendly Russian UI.
@@ -1740,3 +1740,14 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: equip/unequip the sigil and compare boss damage with no sigil, level I and higher artifact levels.
 - [ ] Roblox Studio: confirm the relic does not affect egg crafting, PvP duels, raid core damage or incoming boss attacks.
 - [ ] Roblox Studio: verify collection capacity behavior and save/rejoin persistence.
+
+
+### Release 1.0 — Milestone 1: complete first egg loop presentation
+- [x] Add server-synchronized carried-egg visuals based on the actual saved egg inventory; show up to three biome-tinted eggs on the avatar.
+- [x] Rebuild carried-egg visuals when the character respawns and after profile load, world pickup, and hatching.
+- [x] Expose the server-defined egg capacity and show the live eggs / capacity count in the HUD.
+- [x] Add regression assertions for avatar attachment, visual count cap, profile synchronization, respawn rebuild, and HUD capacity.
+- [ ] Roblox Studio: collect one, two, and three eggs in different biomes; verify the correct colors and no duplicate visuals.
+- [ ] Roblox Studio: collect more than three eggs; verify the HUD continues counting the full inventory while the avatar visual remains capped at three.
+- [ ] Roblox Studio: hatch eggs and respawn; verify the visual rack updates/removes correctly and never changes the actual inventory.
+- [ ] Roblox Studio: verify R6/R15 attachment, movement, collisions, and mobile readability.
