@@ -1713,3 +1713,16 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [x] Add static regression assertions for rig fallbacks, proportional sizing, named visual components and full-set activation.
 - [ ] Roblox Studio: visually inspect R6/R15 attachment alignment, weapon grip/trail, cape clipping, particle cost and full-set aura on desktop/mobile.
 - [ ] Roblox Studio: verify actual damage/defense changes against all four combat modes with one-piece and four-piece loadouts.
+
+
+### Sprint 4.96 — Voidwalker gear upgrade progression
+- [x] Add persistent item levels I–V while migrating existing crafted gear safely to level I.
+- [x] Scale each item's existing damage, defense, health and movement bonuses by its server-owned upgrade level.
+- [x] Add slot-specific upgrade materials: crystal shards, ash crystals, moon petals and elderwood essence.
+- [x] Add deterministic upgrade costs in coins and Starshards, increasing with each level.
+- [x] Validate ownership, level cap, Void Frontier access, forge distance and every balance before deducting any resource.
+- [x] Apply upgraded stats immediately and preserve existing respawn/profile persistence behavior.
+- [x] Add per-item upgrade controls, level/cost display and max-level state to the existing gear panel.
+- [x] Add static regression assertions for upgrade validation, atomic cost checks, level clamping and UI wiring.
+- [ ] Roblox Studio: test all four item paths through levels I–V, insufficient balances, forged IDs, max-level rejection, respawn and rejoin persistence.
+- [ ] Roblox Studio: validate final combat balance with mixed-level and full-set equipment in boss fights and two-player raids.
