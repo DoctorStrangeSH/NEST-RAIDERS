@@ -2473,3 +2473,32 @@ assert 'player:GetAttributeChangedSignal("VoidBossRewardReveal"):Connect' in voi
 assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in void_boss_client_source
 assert 'particles.Rate = inVoid and not completed and (phase * 4) or 0' in void_boss_client_source
 assert 'createVoidBossPulseRing(core.Position, radius' in void_boss_client_source
+
+
+# Sprint 4.99 — Ancient Heights Skyroot Observatory exploration loop.
+skyroot_service = Path("src/ServerScriptService/Server/Services/AncientSkyrootService.lua").read_text()
+assert 'skyroot.Name = "SkyrootObservatory"' in world
+assert 'skyroot.Name = "SkyrootObservatory"' in world and 'skyrootPlatform:SetAttribute("SkyrootWalkable", true)' in world
+assert 'skyrootCauseway:SetAttribute("SkyrootWalkable", true)' in world
+assert 'skyrootFragments.Name = "SkyrootFragments"' in world
+assert world.count('prompt.Name = "CollectSkyrootFragmentPrompt"') == 1
+assert '"AncientSkyrootService"' in server
+assert 'profile.QuestProgress.SkyrootFragments' in skyroot_service
+assert 'profile.CompletedQuests.ancient_skyroot_observatory == true' in skyroot_service
+assert 'profile.CompletedQuests.ancient_skyroot_observatory = true' in skyroot_service
+assert 'ProgressionService:CanEnterZone(player, "AncientHeights")' in skyroot_service
+assert 'player:GetAttribute("CurrentBiome") ~= "AncientHeights"' in skyroot_service
+assert 'prompt.MaxActivationDistance + 2' in skyroot_service
+assert 'table.find(FRAGMENT_IDS, fragmentId)' in skyroot_service
+assert 'player:SetAttribute("SkyrootFragmentCount"' in skyroot_service
+assert 'player:SetAttribute("SkyrootObservatoryCompleted"' in skyroot_service
+assert 'REWARD_MOONPETALS = 8' in skyroot_service
+assert 'REWARD_STARSHARDS = 5' in skyroot_service
+assert 'REWARD_COINS = 600' in skyroot_service
+assert 'REWARD_XP = 350' in skyroot_service
+assert 'SkyrootObservatoryPlatform' in world_health
+assert 'SkyrootCauseway' in world_health
+assert 'CollectSkyrootFragmentPrompt' in world_health
+assert 'SkyrootFragmentCount' in client
+assert 'SkyrootObservatoryCompleted' in client
+assert 'НЕБЕСНАЯ ОБСЕРВАТОРИЯ' in client
