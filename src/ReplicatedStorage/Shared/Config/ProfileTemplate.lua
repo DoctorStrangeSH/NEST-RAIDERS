@@ -19,6 +19,7 @@ local ProfileTemplate = {
         VoidTrialRunes = {},
         VoidBossHealth = 540,
         GroveCacheRunes = {},
+        SkyrootFragments = {},
         ForgottenCaveCrystals = {},
         ForgottenHeartBossHealth = 360,
     },
