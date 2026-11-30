@@ -2454,3 +2454,22 @@ for quest_id, source in quest_writers.items():
 assert 'ForgottenCave = {' in biome_catalog_source
 assert 'local forgottenCave' in world and 'ForgottenCaveCache' in world
 assert "ForgottenCave" not in zone_ids
+
+
+# Sprint 4.98 — Star Eater client-side combat presentation.
+void_boss_client_source = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+for visual_token in (
+    "getLocalVoidBossParts", "VoidBossLocalHighlight", "VoidBossClientFXAttachment",
+    "VoidBossClientStarParticles", "updateVoidBossVisual", "playVoidBossPhaseTransition",
+    "playVoidBossHitReaction", "playVoidBossTelegraph", "playVoidBossPlayerDamageFeedback",
+    "playVoidBossVictory", "VoidBossLocalPulse", "NestRaidersVoidBossCameraShake",
+):
+    assert visual_token in void_boss_client_source, visual_token
+assert 'player:GetAttributeChangedSignal("VoidBossPhase"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossHitPulse"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossWindup"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossDamagePulse"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossRewardReveal"):Connect' in void_boss_client_source
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in void_boss_client_source
+assert 'particles.Rate = inVoid and not completed and (phase * 4) or 0' in void_boss_client_source
+assert 'createVoidBossPulseRing(core.Position, radius' in void_boss_client_source
