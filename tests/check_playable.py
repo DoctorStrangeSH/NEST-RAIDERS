@@ -292,7 +292,7 @@ assert 'local function bindPlayer(player)' in eggs, "EggService must bind loadin
 assert 'Players.PlayerAdded:Connect(bindPlayer)' in eggs
 assert 'for _, player in ipairs(Players:GetPlayers()) do' in eggs
 assert 'player:GetAttributeChangedSignal("ProfileLoaded"):Connect(syncWhenReady)' in eggs
-assert 'if profile then syncAttributes(player, profile) end' in eggs
+assert 'if profile then syncPlayerEggState(player, profile) end' in eggs
 assert 'Players.PlayerRemoving:Connect(function(player)' in eggs
 assert 'for index, candidate in ipairs(profile.EggInventory) do' in eggs, "Hatch should scan inventory"
 assert 'hatchIndex, egg = index, candidate' in eggs
