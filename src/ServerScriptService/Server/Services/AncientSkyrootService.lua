@@ -1,10 +1,14 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerDataService = require(ServerScriptService.Server.Services.PlayerDataService)
 local ProgressionService = require(ServerScriptService.Server.Services.ProgressionService)
 local EconomyService = require(ServerScriptService.Server.Services.EconomyService)
+local CompanionService = require(ServerScriptService.Server.Services.CompanionService)
+local CompanionCatalog = require(ReplicatedStorage.Shared.Config.CompanionCatalog)
 
 local AncientSkyrootService = {}
 local INTERACTION_LOCKS = {}
@@ -13,6 +17,58 @@ local REWARD_MOONPETALS = 8
 local REWARD_STARSHARDS = 5
 local REWARD_COINS = 600
 local REWARD_XP = 350
+local REWARD_COMPANION_ID = "SkyrootWisp"
+
+local function grantUniqueCompanion(player, profile)
+    local definition = CompanionCatalog[REWARD_COMPANION_ID]
+    if not definition then
+        error("Missing world-exclusive companion definition: " .. REWARD_COMPANION_ID)
+    end
+    profile.Companions = type(profile.Companions) == "table" and profile.Companions or {}
+    profile.ActiveCompanions = type(profile.ActiveCompanions) == "table" and profile.ActiveCompanions or {}
+    profile.DiscoveredSpecies = type(profile.DiscoveredSpecies) == "table" and profile.DiscoveredSpecies or {}
+    profile.DiscoveredBiomes = type(profile.DiscoveredBiomes) == "table" and profile.DiscoveredBiomes or {}
+
+    local owned
+    for _, companion in ipairs(profile.Companions) do
+        if companion.Id == REWARD_COMPANION_ID then
+            owned = companion
+            break
+        end
+    end
+    if not owned then
+        owned = {
+            InstanceId = HttpService:GenerateGUID(false),
+            Id = definition.Id,
+            Name = definition.Name,
+            Rarity = definition.Rarity,
+            Income = definition.Income,
+            Level = 1,
+            GrowthXP = 0,
+            Stars = 1,
+            GeneticTrait = { Id = "Natural", Name = "Естественный", Rarity = "Обычный", IncomeBonus = 0 },
+            HatchedAt = os.time(),
+            Origin = "SkyrootObservatory",
+            OriginBiome = "AncientHeights",
+        }
+        table.insert(profile.Companions, owned)
+    end
+    profile.DiscoveredSpecies[REWARD_COMPANION_ID] = true
+    profile.DiscoveredBiomes[REWARD_COMPANION_ID] = "Небесная обсерватория"
+
+    local active = table.find(profile.ActiveCompanions, owned.InstanceId) ~= nil
+    if not active and #profile.ActiveCompanions < 3 then
+        table.insert(profile.ActiveCompanions, owned.InstanceId)
+    end
+    player:SetAttribute("CompanionCount", #profile.Companions)
+    player:SetAttribute("ActiveCompanionCount", #profile.ActiveCompanions)
+    local ok, err = pcall(function()
+        CompanionService:RefreshPlayer(player)
+    end)
+    if not ok then
+        warn("[NEST RAIDERS] Skyroot Wisp was saved but its follower model could not refresh: " .. tostring(err))
+    end
+end
 
 local function getProgress(profile)
     profile.QuestProgress = type(profile.QuestProgress) == "table" and profile.QuestProgress or {}
@@ -112,11 +168,12 @@ function AncientSkyrootService:Init()
                         + REWARD_MOONPETALS
                     profile.Materials.Starshard = math.max(0, math.floor(tonumber(profile.Materials.Starshard) or 0))
                         + REWARD_STARSHARDS
+                    grantUniqueCompanion(player, profile)
                     syncPlayer(player, profile)
                     EconomyService:GrantCoins(player, REWARD_COINS, "Небесная обсерватория")
                     local _, awardedXP, researchBonus, extraXP = ProgressionService:AddXP(player, REWARD_XP)
-                    player:SetAttribute("LastNotice", "Небесная обсерватория восстановлена! +8 лунных лепестков · "
-                        .. "+5 звёздных осколков · +600 монет · "
+                    player:SetAttribute("LastNotice", "Небесная обсерватория восстановлена! Получен уникальный питомец "
+                        .. definition.Name .. " · +8 лунных лепестков · +5 звёздных осколков · +600 монет · "
                         .. ProgressionService:FormatXPReward(awardedXP, researchBonus, extraXP) .. ".")
                 end)
                 INTERACTION_LOCKS[player] = nil
