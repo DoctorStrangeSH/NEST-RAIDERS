@@ -133,12 +133,15 @@ local function makeSnapshot(profile)
     for _, item in ipairs(profile.GearInventory) do
         local definition = GearCatalog[item.Id]
         if definition then
+            local multiplier = getGearMultiplier(item)
             table.insert(items, {
                 InstanceId = item.InstanceId, Id = definition.Id, Name = definition.Name,
                 Slot = definition.Slot, SlotName = SLOT_NAMES[definition.Slot],
                 Rarity = definition.Rarity, Description = definition.Description,
-                DamageBonus = definition.DamageBonus or 0, DefenseBonus = definition.DefenseBonus or 0,
-                MaxHealthBonus = definition.MaxHealthBonus or 0, WalkSpeedBonus = definition.WalkSpeedBonus or 0,
+                DamageBonus = (definition.DamageBonus or 0) * multiplier,
+                DefenseBonus = (definition.DefenseBonus or 0) * multiplier,
+                MaxHealthBonus = math.floor((definition.MaxHealthBonus or 0) * multiplier + 0.5),
+                WalkSpeedBonus = (definition.WalkSpeedBonus or 0) * multiplier,
                 Equipped = profile.EquippedGear[definition.Slot] == item.InstanceId,
                 Level = item.Level or 1, MaxLevel = MAX_GEAR_LEVEL,
                 UpgradeCost = getUpgradeCost(item),
