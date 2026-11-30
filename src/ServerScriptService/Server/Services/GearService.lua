@@ -152,6 +152,34 @@ local function weldTo(part, bodyPart, offset)
     weld.Parent = part
 end
 
+local function addGearParticles(parent, name, color, rate, lifetime)
+    local attachment = Instance.new("Attachment")
+    attachment.Name = name .. "Attachment"
+    attachment.Parent = parent
+    local emitter = Instance.new("ParticleEmitter")
+    emitter.Name = name
+    emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    emitter.Color = ColorSequence.new(color, Color3.fromRGB(238, 224, 255))
+    emitter.LightEmission = 0.8
+    emitter.Rate = rate
+    emitter.Lifetime = NumberRange.new(lifetime * 0.65, lifetime)
+    emitter.Speed = NumberRange.new(0.15, 0.65)
+    emitter.SpreadAngle = Vector2.new(180, 180)
+    emitter.Rotation = NumberRange.new(0, 360)
+    emitter.RotSpeed = NumberRange.new(-70, 70)
+    emitter.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.12),
+        NumberSequenceKeypoint.new(0.55, 0.2),
+        NumberSequenceKeypoint.new(1, 0),
+    })
+    emitter.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.12),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    emitter.Parent = attachment
+    return emitter
+end
+
 local function applyVisuals(player, profile)
     local character = player.Character
     if not character then return end
@@ -170,40 +198,132 @@ local function applyVisuals(player, profile)
     local armor = equipped.Armor and GearCatalog[equipped.Armor.Id]
     local helmet = equipped.Helmet and GearCatalog[equipped.Helmet.Id]
     local accessory = equipped.Accessory and GearCatalog[equipped.Accessory.Id]
+    -- R15 uses RightHand/UpperTorso; R6 uses Right Arm/Torso.
     local rightHand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
     local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
     local head = character:FindFirstChild("Head")
 
     if weapon and rightHand then
-        local blade = makeVisualPart(folder, "VoidRiftblade", Vector3.new(0.28, 3.4, 0.55),
+        local handScale = math.clamp(rightHand.Size.Y / 2, 0.65, 1.15)
+        local swordPose = CFrame.new(0, -0.75 * handScale, -0.45 * handScale)
+            * CFrame.Angles(math.rad(12), 0, math.rad(90))
+        local blade = makeVisualPart(folder, "VoidRiftblade", Vector3.new(0.28, 3.4, 0.55) * handScale,
             weapon.Color, Enum.Material.Neon)
-        weldTo(blade, rightHand, CFrame.new(0, -0.75, -0.45) * CFrame.Angles(math.rad(12), 0, math.rad(90)))
-        local grip = makeVisualPart(folder, "VoidRiftbladeGrip", Vector3.new(0.38, 0.9, 0.38),
+        weldTo(blade, rightHand, swordPose)
+        local bladeCore = makeVisualPart(folder, "VoidRiftbladeCore",
+            Vector3.new(0.11, 2.75, 0.24) * handScale,
+            Color3.fromRGB(235, 218, 255), Enum.Material.Neon)
+        weldTo(bladeCore, rightHand, swordPose * CFrame.new(0, 0.05, -0.29 * handScale))
+        local grip = makeVisualPart(folder, "VoidRiftbladeGrip", Vector3.new(0.38, 0.9, 0.38) * handScale,
             Color3.fromRGB(47, 42, 68), Enum.Material.Metal)
-        weldTo(grip, rightHand, CFrame.new(0, 0.9, -0.45) * CFrame.Angles(math.rad(12), 0, math.rad(90)))
+        weldTo(grip, rightHand, CFrame.new(0, 0.9 * handScale, -0.45 * handScale)
+            * CFrame.Angles(math.rad(12), 0, math.rad(90)))
+        local guard = makeVisualPart(folder, "VoidRiftbladeGuard",
+            Vector3.new(0.18, 1.05, 0.72) * handScale,
+            Color3.fromRGB(70, 57, 112), Enum.Material.Metal)
+        weldTo(guard, rightHand, swordPose * CFrame.new(0, -0.93 * handScale, 0))
+        local pommel = makeVisualPart(folder, "VoidRiftbladePommel",
+            Vector3.new(0.42, 0.42, 0.42) * handScale,
+            Color3.fromRGB(205, 176, 255), Enum.Material.Neon, Enum.PartType.Ball)
+        weldTo(pommel, rightHand, swordPose * CFrame.new(0, -1.32 * handScale, 0))
+        local trailStart = Instance.new("Attachment")
+        trailStart.Name = "RiftTrailStart"
+        trailStart.Position = Vector3.new(0, -1.55 * handScale, 0)
+        trailStart.Parent = blade
+        local trailEnd = Instance.new("Attachment")
+        trailEnd.Name = "RiftTrailEnd"
+        trailEnd.Position = Vector3.new(0, 1.55 * handScale, 0)
+        trailEnd.Parent = blade
+        local trail = Instance.new("Trail")
+        trail.Name = "RiftbladeEnergyTrail"
+        trail.Attachment0 = trailStart
+        trail.Attachment1 = trailEnd
+        trail.Color = ColorSequence.new(weapon.Color, Color3.fromRGB(244, 228, 255))
+        trail.LightEmission = 0.85
+        trail.Lifetime = 0.16
+        trail.MinLength = 0.08
+        trail.Enabled = true
+        trail.Parent = blade
     end
+
     if armor and torso then
-        local chest = makeVisualPart(folder, "VoidChestplate", Vector3.new(2.35, 2.25, 0.38),
+        local width, height, depth = torso.Size.X, torso.Size.Y, torso.Size.Z
+        local chestDepth = math.max(0.24, depth * 0.22)
+        local chest = makeVisualPart(folder, "VoidChestplate",
+            Vector3.new(width * 1.04, height * 0.88, chestDepth),
             armor.Color, Enum.Material.Metal)
-        weldTo(chest, torso, CFrame.new(0, 0, -0.48))
+        weldTo(chest, torso, CFrame.new(0, 0, -(depth * 0.5 + chestDepth * 0.42)))
+        local inset = makeVisualPart(folder, "VoidChestCore",
+            Vector3.new(width * 0.22, height * 0.34, 0.1),
+            Color3.fromRGB(185, 143, 255), Enum.Material.Neon, Enum.PartType.Ball)
+        weldTo(inset, torso, CFrame.new(0, height * 0.02, -(depth * 0.5 + chestDepth * 0.88)))
         for side = -1, 1, 2 do
-            local shoulder = makeVisualPart(folder, "VoidShoulder_" .. side, Vector3.new(0.9, 0.65, 0.9),
+            local shoulder = makeVisualPart(folder, "VoidShoulder_" .. side,
+                Vector3.new(width * 0.48, height * 0.34, math.max(0.42, depth * 0.8)),
                 Color3.fromRGB(126, 117, 178), Enum.Material.Metal)
-            weldTo(shoulder, torso, CFrame.new(side * 1.05, 0.72, -0.35))
+            weldTo(shoulder, torso, CFrame.new(side * width * 0.53, height * 0.31, -depth * 0.22))
+            local shoulderLight = makeVisualPart(folder, "VoidShoulderLight_" .. side,
+                Vector3.new(0.12, height * 0.2, 0.12),
+                Color3.fromRGB(209, 178, 255), Enum.Material.Neon)
+            weldTo(shoulderLight, torso, CFrame.new(side * width * 0.68, height * 0.34, -depth * 0.64))
         end
     end
+
     if helmet and head then
-        local crown = makeVisualPart(folder, "StarwatchCrown", Vector3.new(2.05, 0.42, 2.05),
-            helmet.Color, Enum.Material.Neon, Enum.PartType.Cylinder)
-        weldTo(crown, head, CFrame.new(0, 0.88, 0) * CFrame.Angles(0, 0, math.rad(90)))
-        local crest = makeVisualPart(folder, "StarwatchCrest", Vector3.new(0.35, 0.95, 0.35),
+        local headWidth, headHeight, headDepth = head.Size.X, head.Size.Y, head.Size.Z
+        local crown = makeVisualPart(folder, "StarwatchCrown",
+            Vector3.new(headWidth * 1.08, math.max(0.18, headHeight * 0.2), headDepth * 1.08),
+            helmet.Color, Enum.Material.Metal, Enum.PartType.Cylinder)
+        weldTo(crown, head, CFrame.new(0, headHeight * 0.42, 0) * CFrame.Angles(0, 0, math.rad(90)))
+        for side = -1, 1, 2 do
+            local guard = makeVisualPart(folder, "StarwatchSideGuard_" .. side,
+                Vector3.new(0.16, headHeight * 0.58, headDepth * 0.28),
+                Color3.fromRGB(113, 101, 160), Enum.Material.Metal)
+            weldTo(guard, head, CFrame.new(side * headWidth * 0.48, -headHeight * 0.05, 0))
+        end
+        local crest = makeVisualPart(folder, "StarwatchCrest",
+            Vector3.new(headWidth * 0.2, headHeight * 0.48, headDepth * 0.2),
             Color3.fromRGB(255, 235, 174), Enum.Material.Neon, Enum.PartType.Ball)
-        weldTo(crest, head, CFrame.new(0, 1.35, 0))
+        weldTo(crest, head, CFrame.new(0, headHeight * 0.66, 0))
+        addGearParticles(crest, "StarhelmSpark", helmet.Color, 2, 0.75)
     end
+
     if accessory and torso then
-        local cloak = makeVisualPart(folder, "NebulaCloak", Vector3.new(2.25, 2.7, 0.18),
+        local width, height, depth = torso.Size.X, torso.Size.Y, torso.Size.Z
+        local cloak = makeVisualPart(folder, "NebulaCloak",
+            Vector3.new(width * 1.08, height * 1.28, math.max(0.12, depth * 0.14)),
             accessory.Color, Enum.Material.Fabric)
-        weldTo(cloak, torso, CFrame.new(0, -0.28, 0.52))
+        weldTo(cloak, torso, CFrame.new(0, -height * 0.54, depth * 0.5 + 0.12))
+        for side = -1, 1, 2 do
+            local fold = makeVisualPart(folder, "NebulaCloakFold_" .. side,
+                Vector3.new(width * 0.28, height * 1.05, math.max(0.1, depth * 0.12)),
+                Color3.fromRGB(120, 76, 171), Enum.Material.Fabric)
+            weldTo(fold, torso, CFrame.new(side * width * 0.36, -height * 0.5, depth * 0.58 + 0.13))
+        end
+        local cloakGlow = makeVisualPart(folder, "NebulaCloakSigil",
+            Vector3.new(width * 0.18, height * 0.28, 0.08),
+            Color3.fromRGB(221, 177, 255), Enum.Material.Neon, Enum.PartType.Ball)
+        weldTo(cloakGlow, torso, CFrame.new(0, -height * 0.35, depth * 0.5 + 0.24))
+        addGearParticles(cloakGlow, "NebulaDust", accessory.Color, 3, 0.9)
+    end
+
+    local stats = getStats(profile)
+    character:SetAttribute("VoidwalkerSetActive", stats.SetBonus == true)
+    if stats.SetBonus and torso then
+        local aura = Instance.new("Highlight")
+        aura.Name = "VoidwalkerSetAura"
+        aura.Adornee = character
+        aura.FillColor = Color3.fromRGB(133, 91, 214)
+        aura.OutlineColor = Color3.fromRGB(224, 190, 255)
+        aura.FillTransparency = 0.94
+        aura.OutlineTransparency = 0.12
+        aura.DepthMode = Enum.HighlightDepthMode.Occluded
+        aura.Parent = folder
+        local setCore = makeVisualPart(folder, "VoidwalkerSetCore",
+            Vector3.new(0.3, 0.3, 0.3),
+            Color3.fromRGB(214, 174, 255), Enum.Material.Neon, Enum.PartType.Ball)
+        weldTo(setCore, torso, CFrame.new(0, height * 0.15, -depth * 0.62))
+        addGearParticles(setCore, "VoidwalkerSetParticles", Color3.fromRGB(190, 145, 255), 7, 1.1)
     end
 end
 
