@@ -2301,3 +2301,24 @@ for item_id, slot in (
 
 assert "GearEquipmentPanel" in gear_client
 assert "renderGear" in gear_client
+
+
+# Sprint 4.95 — Voidwalker visual fidelity and avatar-rig coverage.
+gear_visual_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+assert 'character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")' in gear_visual_source
+assert 'character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")' in gear_visual_source
+assert 'local handScale = math.clamp(rightHand.Size.Y / 2, 0.65, 1.15)' in gear_visual_source
+for visual_name in (
+    "VoidRiftbladeCore", "VoidRiftbladeGuard", "VoidRiftbladePommel",
+    "RiftbladeEnergyTrail", "VoidChestCore", "VoidShoulderLight_",
+    "StarwatchSideGuard_", "StarwatchCrest", "NebulaCloakFold_",
+    "NebulaCloakSigil", "VoidwalkerSetAura", "VoidwalkerSetCore",
+    "VoidwalkerSetParticles",
+):
+    assert visual_name in gear_visual_source, visual_name
+assert "local width, height, depth = torso.Size.X, torso.Size.Y, torso.Size.Z" in gear_visual_source
+assert 'character:SetAttribute("VoidwalkerSetActive", stats.SetBonus == true)' in gear_visual_source
+assert 'if stats.SetBonus and torso then' in gear_visual_source
+assert 'emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"' in gear_visual_source
+assert "trail.Lifetime = 0.16" in gear_visual_source
+assert 'aura.Name = "VoidwalkerSetAura"' in gear_visual_source
