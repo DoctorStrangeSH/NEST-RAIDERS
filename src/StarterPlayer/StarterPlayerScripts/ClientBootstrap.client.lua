@@ -7982,6 +7982,344 @@ player:GetAttributeChangedSignal("ForgottenHeartBossRewardReveal"):Connect(funct
 end)
 updateForgottenBossPhaseVisual()
 
+
+-- Star Eater client presentation: local-only effects keyed by server-authoritative boss state.
+-- The server owns health, attack timing, damage and rewards; this block only animates visuals.
+local function getLocalVoidBossParts()
+    local world = Workspace:FindFirstChild("NestRaidersWorld")
+    local void = world and world:FindFirstChild("VoidFrontier")
+    local arena = void and void:FindFirstChild("VoidBossArena")
+    local boss = arena and arena:FindFirstChild("StarEater")
+    local core = boss and boss:FindFirstChild("StarEaterCore")
+    local body = boss and boss:FindFirstChild("StarEaterBody")
+    local light = core and core:FindFirstChildOfClass("PointLight")
+    return boss, core, body, light, arena
+end
+
+local voidBossVisualGeneration = 0
+local voidBossAttackGeneration = 0
+local voidBossIdleTween
+local voidBossIdleSizeTween
+local voidBossCameraShakeUntil = 0
+local voidBossCameraShakeStrength = 0
+local voidBossCameraShakeBound = false
+local voidBossCoreBaseSize
+local voidBossEffects = {}
+
+local VOID_BOSS_PHASE_COLORS = {
+    [1] = Color3.fromRGB(177, 132, 255),
+    [2] = Color3.fromRGB(117, 174, 255),
+    [3] = Color3.fromRGB(255, 104, 173),
+}
+
+local function getVoidBossPhaseColor(phase)
+    return VOID_BOSS_PHASE_COLORS[math.clamp(tonumber(phase) or 1, 1, 3)] or VOID_BOSS_PHASE_COLORS[1]
+end
+
+local function createVoidBossScreenFlash(color, transparency, duration)
+    local flash = Instance.new("Frame")
+    flash.Name = "VoidBossLocalFlash"
+    flash.Size = UDim2.fromScale(1, 1)
+    flash.BackgroundColor3 = color
+    flash.BackgroundTransparency = transparency
+    flash.BorderSizePixel = 0
+    flash.ZIndex = 90
+    flash.Parent = gui
+    local tween = TweenService:Create(flash, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 1,
+    })
+    tween:Play()
+    task.delay(duration + 0.1, function()
+        if flash.Parent then flash:Destroy() end
+    end)
+end
+
+local function createVoidBossPulseRing(position, radius, color, duration)
+    local ring = Instance.new("Part")
+    ring.Name = "VoidBossLocalPulse"
+    ring.Shape = Enum.PartType.Cylinder
+    ring.Size = Vector3.new(0.22, 2, 2)
+    ring.CFrame = CFrame.new(position.X, 21.8, position.Z) * CFrame.Angles(0, 0, math.rad(90))
+    ring.Anchored = true
+    ring.CanCollide = false
+    ring.CanTouch = false
+    ring.CanQuery = false
+    ring.CastShadow = false
+    ring.Material = Enum.Material.Neon
+    ring.Color = color
+    ring.Transparency = 0.28
+    ring.Parent = Workspace
+    TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = Vector3.new(0.22, radius * 2, radius * 2),
+        Transparency = 1,
+    }):Play()
+    task.delay(duration + 0.1, function()
+        if ring.Parent then ring:Destroy() end
+    end)
+end
+
+local function requestVoidBossCameraShake(duration, strength)
+    voidBossCameraShakeUntil = math.max(voidBossCameraShakeUntil, os.clock() + duration)
+    voidBossCameraShakeStrength = math.max(voidBossCameraShakeStrength, strength)
+    if voidBossCameraShakeBound then return end
+    voidBossCameraShakeBound = true
+    RunService:BindToRenderStep("NestRaidersVoidBossCameraShake", Enum.RenderPriority.Camera.Value + 1, function()
+        local remaining = voidBossCameraShakeUntil - os.clock()
+        if remaining <= 0 then
+            RunService:UnbindFromRenderStep("NestRaidersVoidBossCameraShake")
+            voidBossCameraShakeBound = false
+            voidBossCameraShakeStrength = 0
+            return
+        end
+        local camera = Workspace.CurrentCamera
+        if camera then
+            local fade = math.clamp(remaining / math.max(duration, 0.05), 0, 1)
+            local amount = voidBossCameraShakeStrength * fade
+            local now = os.clock()
+            camera.CFrame = camera.CFrame * CFrame.new(
+                math.sin(now * 47) * amount,
+                math.cos(now * 39) * amount * 0.65,
+                0
+            )
+        end
+    end)
+end
+
+local function ensureVoidBossEffects()
+    local boss, core, body, light = getLocalVoidBossParts()
+    if not boss or not core then return nil end
+    if not voidBossCoreBaseSize then voidBossCoreBaseSize = core.Size end
+
+    if not voidBossEffects.Highlight or not voidBossEffects.Highlight.Parent then
+        local highlight = Instance.new("Highlight")
+        highlight.Name = "VoidBossLocalHighlight"
+        highlight.Adornee = boss
+        highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+        highlight.FillTransparency = 0.9
+        highlight.OutlineTransparency = 0.38
+        highlight.Parent = boss
+        voidBossEffects.Highlight = highlight
+    end
+
+    if not voidBossEffects.Attachment or not voidBossEffects.Attachment.Parent then
+        local attachment = Instance.new("Attachment")
+        attachment.Name = "VoidBossClientFXAttachment"
+        attachment.Parent = core
+        voidBossEffects.Attachment = attachment
+    end
+
+    if not voidBossEffects.Particles or not voidBossEffects.Particles.Parent then
+        local emitter = Instance.new("ParticleEmitter")
+        emitter.Name = "VoidBossClientStarParticles"
+        emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+        emitter.Enabled = false
+        emitter.Rate = 0
+        emitter.Lifetime = NumberRange.new(0.45, 0.95)
+        emitter.Speed = NumberRange.new(1.2, 3.8)
+        emitter.SpreadAngle = Vector2.new(180, 180)
+        emitter.LightEmission = 0.9
+        emitter.Rotation = NumberRange.new(0, 360)
+        emitter.RotSpeed = NumberRange.new(-80, 80)
+        emitter.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.42),
+            NumberSequenceKeypoint.new(0.55, 0.2),
+            NumberSequenceKeypoint.new(1, 0),
+        })
+        emitter.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.12),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        emitter.Parent = voidBossEffects.Attachment
+        voidBossEffects.Particles = emitter
+    end
+
+    return boss, core, body, light, voidBossEffects.Highlight, voidBossEffects.Particles
+end
+
+local function stopVoidBossIdleVisual()
+    if voidBossIdleTween then
+        voidBossIdleTween:Cancel()
+        voidBossIdleTween = nil
+    end
+    if voidBossIdleSizeTween then
+        voidBossIdleSizeTween:Cancel()
+        voidBossIdleSizeTween = nil
+    end
+end
+
+local function updateVoidBossVisual()
+    local boss, core, body, light, highlight, particles = ensureVoidBossEffects()
+    if not boss then return end
+    local inVoid = player:GetAttribute("CurrentBiome") == "VoidFrontier"
+    local completed = player:GetAttribute("VoidBossCompleted") == true
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+
+    highlight.Enabled = inVoid and not completed
+    highlight.FillColor = color
+    highlight.OutlineColor = color
+    particles.Enabled = inVoid and not completed
+    particles.Rate = inVoid and not completed and (phase * 4) or 0
+    particles.Color = ColorSequence.new(color)
+
+    if light then
+        light.Color = color
+        if inVoid and not completed then
+            stopVoidBossIdleVisual()
+            local baseBrightness = phase == 1 and 2.2 or (phase == 2 and 2.8 or 3.4)
+            voidBossIdleTween = TweenService:Create(light,
+                TweenInfo.new(1.05 - phase * 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+                { Brightness = baseBrightness + 0.85 })
+            voidBossIdleTween:Play()
+        else
+            stopVoidBossIdleVisual()
+            light.Brightness = completed and 0.35 or 0.8
+        end
+    end
+end
+
+local function playVoidBossPhaseTransition()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, _, _, particles, arena = ensureVoidBossEffects()
+    if not core then return end
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+    particles:Emit(24 + phase * 12)
+    createVoidBossPulseRing(core.Position, phase == 3 and 44 or 34, color, 0.9)
+    createVoidBossScreenFlash(color, 0.82, 0.55)
+    requestVoidBossCameraShake(0.42, 0.18 + phase * 0.035)
+end
+
+local function playVoidBossHitReaction()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, _, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossVisualGeneration += 1
+    local generation = voidBossVisualGeneration
+    local baseSize = voidBossCoreBaseSize or core.Size
+    particles:Emit(12)
+    if light then
+        local phase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+        light.Color = getVoidBossPhaseColor(phase)
+        TweenService:Create(light, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Brightness = 5.2,
+        }):Play()
+        task.delay(0.13, function()
+            if generation ~= voidBossVisualGeneration or not light.Parent then return end
+            TweenService:Create(light, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Brightness = 2.4 + phase * 0.45,
+            }):Play()
+        end)
+    end
+    TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = baseSize * 1.16,
+    }):Play()
+    task.delay(0.1, function()
+        if generation ~= voidBossVisualGeneration or not core.Parent then return end
+        TweenService:Create(core, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = baseSize,
+        }):Play()
+    end)
+end
+
+local function playVoidBossTelegraph()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, _, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossAttackGeneration += 1
+    local generation = voidBossAttackGeneration
+    local attackType = player:GetAttribute("VoidBossAttackType")
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+    local radius = attackType == "Collapse" and 44
+        or (attackType == "VoidPulse" and 27 or (attackType == "Starfall" and 18 or 13))
+    particles:Emit(attackType == "Collapse" and 42 or 20)
+    if light then
+        TweenService:Create(light, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Color = attackType == "Collapse" and Color3.fromRGB(255, 92, 154) or color,
+            Brightness = attackType == "Collapse" and 5.8 or 4.8,
+        }):Play()
+    end
+    if attackType == "VoidPulse" or attackType == "Collapse" then
+        createVoidBossPulseRing(core.Position, radius, color, attackType == "Collapse" and 1.9 or 1.35)
+    end
+    if attackType == "Collapse" then
+        createVoidBossScreenFlash(Color3.fromRGB(255, 92, 154), 0.88, 1.15)
+        requestVoidBossCameraShake(1.0, 0.32)
+    elseif attackType == "RiftSlam" then
+        requestVoidBossCameraShake(0.35, 0.13)
+    end
+    task.delay(0.35, function()
+        if generation ~= voidBossAttackGeneration or not light or not light.Parent then return end
+        if player:GetAttribute("VoidBossWindup") ~= true then
+            local currentPhase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+            TweenService:Create(light, TweenInfo.new(0.25), {
+                Color = getVoidBossPhaseColor(currentPhase),
+                Brightness = 2.2 + currentPhase * 0.45,
+            }):Play()
+        end
+    end)
+end
+
+local function playVoidBossPlayerDamageFeedback()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    createVoidBossScreenFlash(Color3.fromRGB(255, 68, 105), 0.78, 0.42)
+    requestVoidBossCameraShake(0.22, 0.2)
+end
+
+local function playVoidBossVictory()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, highlight, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossAttackGeneration += 1
+    stopVoidBossIdleVisual()
+    particles.Enabled = false
+    particles:Emit(72)
+    createVoidBossPulseRing(core.Position, 48, Color3.fromRGB(255, 224, 160), 1.25)
+    createVoidBossScreenFlash(Color3.fromRGB(255, 224, 160), 0.76, 1.0)
+    requestVoidBossCameraShake(0.65, 0.24)
+    if light then
+        TweenService:Create(light, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Color = Color3.fromRGB(255, 224, 160),
+            Brightness = 0.4,
+        }):Play()
+    end
+    if highlight then
+        highlight.FillColor = Color3.fromRGB(255, 224, 160)
+        highlight.OutlineColor = Color3.fromRGB(255, 224, 160)
+        highlight.FillTransparency = 0.72
+        highlight.OutlineTransparency = 0.12
+    end
+end
+
+local initialVoidPhase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+player:GetAttributeChangedSignal("CurrentBiome"):Connect(updateVoidBossVisual)
+player:GetAttributeChangedSignal("VoidBossPhase"):Connect(function()
+    local phase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+    if phase ~= initialVoidPhase then
+        initialVoidPhase = phase
+        playVoidBossPhaseTransition()
+    end
+    updateVoidBossVisual()
+end)
+player:GetAttributeChangedSignal("VoidBossCompleted"):Connect(updateVoidBossVisual)
+player:GetAttributeChangedSignal("VoidBossHitPulse"):Connect(playVoidBossHitReaction)
+player:GetAttributeChangedSignal("VoidBossWindup"):Connect(function()
+    if player:GetAttribute("VoidBossWindup") == true then
+        playVoidBossTelegraph()
+    else
+        voidBossAttackGeneration += 1
+        updateVoidBossVisual()
+    end
+end)
+player:GetAttributeChangedSignal("VoidBossDamagePulse"):Connect(playVoidBossPlayerDamageFeedback)
+player:GetAttributeChangedSignal("VoidBossRewardReveal"):Connect(function()
+    if player:GetAttribute("VoidBossRewardReveal") == true then
+        playVoidBossVictory()
+    end
+end)
+updateVoidBossVisual()
+
 local function filterForgottenBossWarning(instance)
     if instance:IsA("BasePart") and (instance.Name == "ForgottenHeartAttackWarning"
         or instance.Name == "VoidBossAttackWarning") then
