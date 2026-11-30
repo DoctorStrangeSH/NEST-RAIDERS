@@ -7043,8 +7043,8 @@ local function updateBiomeTrialPanel()
         end
         if showSkyrootSecret then
             trialDescription.Text ..= skyrootCompleted
-                and "\\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: ВОССТАНОВЛЕНА"
-                or string.format("\\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: %d / 4", skyrootFragmentCount)
+                and "\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: ВОССТАНОВЛЕНА"
+                or string.format("\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: %d / 4", skyrootFragmentCount)
         end
         bossBarBack.Visible = ancientBossActive
         bossStatus.Visible = count >= 3 and completed
