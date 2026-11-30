@@ -1357,3 +1357,14 @@ Static regression checks cover species preferences, destination collection, weig
 - [ ] Repeat with two players at different boss phases; verify effects, hit reactions, and victory state remain isolated per player.
 - [ ] Verify particles and local highlights do not persist or render when the player leaves Void Frontier.
 - [ ] Check performance and readability on 375 px mobile and desktop with Voidwalker gear effects enabled.
+
+
+## Sprint 4.99 — Skyroot Observatory
+- [ ] Travel from Ancient Landing to the Skyroot Observatory; verify the causeway has no gaps, invisible collision and unsafe edges.
+- [ ] Collect Dawn, Gale, Crown and Horizon fragments in any order; verify each unique fragment counts once.
+- [ ] Attempt to collect the same fragment twice; verify no duplicate progress or rewards.
+- [ ] Complete the set; verify exactly +8 Moonpetals, +5 Starshards, +600 coins and +350 XP.
+- [ ] Rejoin with one, two or three fragments collected; verify progress is restored and only missing fragments remain claimable.
+- [ ] Test two players independently collecting the same world fragments; verify both players can complete their own saved sets.
+- [ ] Attempt collection outside Ancient Heights, while dead, and from beyond prompt distance; verify no progress or reward.
+- [ ] Check the Ancient Heights panel at desktop and mobile widths; verify the observatory row does not clip the boss HUD or overlap secret rows.
