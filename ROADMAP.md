@@ -1807,3 +1807,19 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [ ] Roblox Studio: verify Skyroot Wisp shows its world-exclusive acquisition label and has no egg hatch chance.
 - [ ] Roblox Studio: attempt to breed Skyroot Wisp; verify the server rejects the request without consuming either parent.
 - [ ] Roblox Studio: verify active companion limit, follower refresh, R6/R15 and mobile readability.
+
+
+### Sprint 5.01 — Ancient Heights live event: Meteorfall
+- [x] Add a server-scheduled Meteorfall event that runs only while players are present in Ancient Heights, with a first-event delay and repeat interval.
+- [x] Publish per-player warning, impact and scavenging phases with a countdown; keep event state server-authoritative.
+- [x] Spawn five visible falling meteors with impact markers, lighting, particle trails and collectible meteor shards on the existing Ancient Landing.
+- [x] Validate biome, unlocked zone, living character, prompt distance and event identity before accepting a shard claim.
+- [x] Persist per-event node claims and the total MeteorShard material balance; reject duplicate claims and concurrent duplicate interactions.
+- [x] Grant the world-exclusive Legendary Meteor Fox, 900 coins and 450 XP exactly once after collecting all five shards in an event.
+- [x] Add a dedicated Meteor Fox follower model and Collection Book acquisition metadata; keep it out of egg hatch pools and breeding.
+- [x] Add the responsive Ancient Heights event HUD, profile defaults and static regression coverage.
+- [ ] Roblox Studio: observe the warning and five meteor impacts; verify every shard spawns on safe walkable ground.
+- [ ] Roblox Studio: collect all five shards; verify progress, MeteorShard balance and the one-time Meteor Fox reward.
+- [ ] Roblox Studio: test duplicate prompt activation, death, leaving the biome and two-player simultaneous collection.
+- [ ] Roblox Studio: rejoin after completion; verify the pet and material balance persist and no duplicate reward is granted.
+- [ ] Roblox Studio: check mobile HUD layout, impact visibility and particle performance.
