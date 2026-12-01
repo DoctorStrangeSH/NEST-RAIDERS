@@ -16,6 +16,7 @@ assert 'МЕНЮ' in client and '☰  МЕНЮ' not in client
 assert '🪙' not in client, "Avoid unsupported currency emoji glyphs in UI"
 
 server = Path("src/ServerScriptService/Server/Bootstrap.server.lua").read_text()
+player_data = Path("src/ServerScriptService/Server/Services/PlayerDataService.lua").read_text()
 watchdog = Path("src/StarterPlayer/StarterPlayerScripts/BootRecovery.client.lua").read_text()
 world = Path("src/ServerScriptService/Server/World/WorldBuilder.lua").read_text()
 game_config = Path("src/ReplicatedStorage/Shared/Config/GameConfig.lua").read_text()
@@ -292,7 +293,7 @@ assert 'local function bindPlayer(player)' in eggs, "EggService must bind loadin
 assert 'Players.PlayerAdded:Connect(bindPlayer)' in eggs
 assert 'for _, player in ipairs(Players:GetPlayers()) do' in eggs
 assert 'player:GetAttributeChangedSignal("ProfileLoaded"):Connect(syncWhenReady)' in eggs
-assert 'if profile then syncAttributes(player, profile) end' in eggs
+assert 'if profile then syncPlayerEggState(player, profile) end' in eggs
 assert 'Players.PlayerRemoving:Connect(function(player)' in eggs
 assert 'for index, candidate in ipairs(profile.EggInventory) do' in eggs, "Hatch should scan inventory"
 assert 'hatchIndex, egg = index, candidate' in eggs
@@ -708,7 +709,7 @@ assert 'REWARD_COMPANION_ID = "HeartwoodGuardian"' in ancient_boss
 assert 'HeartwoodGuardian = {' in companion_catalog and 'BossExclusive = true' in companion_catalog
 assert 'Kind = "HeartwoodGuardian"' in companion_service and 'definition.Kind == "HeartwoodGuardian"' in companion_service
 assert 'BossExclusive = definition.BossExclusive == true' in collection_service
-assert 'BossExclusive' in inventory and 'не участвует в разведении' in inventory
+assert 'BossExclusive' in inventory and 'не участвуют в разведении' in inventory
 assert 'entry.BossExclusive' in client and 'AncientTempleBossHealth' in client
 assert 'AncientTempleBossPrompt' in world and 'GuardianHeartCore' in world
 assert 'Нет Стража Сердца Древа' in world_health
@@ -2240,3 +2241,310 @@ assert 'CraftRiftblade' in gear_client and 'CraftVoidplate' in gear_client
 assert 'CraftStarhelm' in gear_client and 'CraftNebulaCloak' in gear_client
 assert 'renderGear' in gear_client and 'OpenVoidForgePrompt' in gear_client
 assert 'VoidForgeAnvil' in gear_inventory
+
+
+# Sprint 4.94 — gear integrity and exploit-resistance regression gate.
+# These checks lock the server-owned contract around the four Voidwalker slots.
+gear_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+gear_catalog_source = Path("src/ReplicatedStorage/Shared/Config/GearCatalog.lua").read_text()
+
+assert "local function normalize(profile)" in gear_source
+assert "not seen[item.InstanceId]" in gear_source
+assert "owned[item.InstanceId] = item" in gear_source
+assert "local function getStats(profile)" in gear_source
+assert "if setIds.Voidwalker == 4 then" in gear_source
+assert "stats.DamageBonus = math.clamp(stats.DamageBonus, 0, 0.6)" in gear_source
+assert "stats.DefenseBonus = math.clamp(stats.DefenseBonus, 0, 0.5)" in gear_source
+assert "stats.MaxHealthBonus = math.clamp(stats.MaxHealthBonus, 0, 100)" in gear_source
+assert "stats.WalkSpeedBonus = math.clamp(stats.WalkSpeedBonus, 0, 4)" in gear_source
+
+craft_start = gear_source.index('if payload.Action == "Craft" then')
+craft_end = gear_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then')
+craft_block = gear_source[craft_start:craft_end]
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in craft_block
+assert 'ProgressionService:CanEnterZone(player, "VoidFrontier")' in craft_block
+assert '(root.Position - station.Position).Magnitude > 18' in craft_block
+assert '#profile.GearInventory >= MAX_GEAR_ITEMS' in craft_block
+assert 'if item.Id == itemId then' in craft_block
+assert 'if balance < cost then' in craft_block
+assert craft_block.index('if balance < cost then') < craft_block.index('profile.Coins = balances.Coins - cost')
+assert craft_block.index('if balance < cost then') < craft_block.index('profile.Materials[resource] = balances[resource] - cost')
+assert 'HttpService:GenerateGUID(false)' in craft_block
+
+equip_start = gear_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then')
+equip_end = gear_source.index('return { Ok = false, Message = "Неизвестное действие экипировки." }', equip_start)
+equip_block = gear_source[equip_start:equip_end]
+assert 'selected.Slot ~= slot' in equip_block
+assert 'profile.EquippedGear[slot] = selected.InstanceId' in equip_block
+assert 'profile.EquippedGear[slot] = nil' in equip_block
+assert 'applyPlayer(player, profile)' in equip_block
+
+assert 'GearBaseMaxHealth' in gear_source and 'GearBaseWalkSpeed' in gear_source
+assert 'humanoid.MaxHealth = baseMax + stats.MaxHealthBonus' in gear_source
+assert 'humanoid.WalkSpeed = baseSpeed + stats.WalkSpeedBonus' in gear_source
+assert 'humanoid.Health = math.clamp(humanoid.MaxHealth * healthRatio, 0, humanoid.MaxHealth)' in gear_source
+assert 'player.CharacterAdded:Connect(function()' in gear_source
+assert 'self:RefreshPlayer(player)' in gear_source
+assert 'GearInventory = {}' in gear_profile and 'EquippedGear = {}' in gear_profile
+
+for item_id, slot in (
+    ("Riftblade", "Weapon"),
+    ("Voidplate", "Armor"),
+    ("Starhelm", "Helmet"),
+    ("NebulaCloak", "Accessory"),
+):
+    definition_start = gear_catalog_source.index(item_id + " = {")
+    definition_end = gear_catalog_source.find("\n    },", definition_start)
+    definition = gear_catalog_source[definition_start:definition_end]
+    assert f'Slot = "{slot}"' in definition
+    assert "Cost = {" in definition
+    assert "SetId = \"Voidwalker\"" in definition
+
+assert "GearEquipmentPanel" in gear_client
+assert "renderGear" in gear_client
+
+
+# Sprint 4.95 — Voidwalker visual fidelity and avatar-rig coverage.
+gear_visual_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+assert 'character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")' in gear_visual_source
+assert 'character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")' in gear_visual_source
+assert 'local handScale = math.clamp(rightHand.Size.Y / 2, 0.65, 1.15)' in gear_visual_source
+for visual_name in (
+    "VoidRiftbladeCore", "VoidRiftbladeGuard", "VoidRiftbladePommel",
+    "RiftbladeEnergyTrail", "VoidChestCore", "VoidShoulderLight_",
+    "StarwatchSideGuard_", "StarwatchCrest", "NebulaCloakFold_",
+    "NebulaCloakSigil", "VoidwalkerSetAura", "VoidwalkerSetCore",
+    "VoidwalkerSetParticles",
+):
+    assert visual_name in gear_visual_source, visual_name
+assert "local width, height, depth = torso.Size.X, torso.Size.Y, torso.Size.Z" in gear_visual_source
+assert 'character:SetAttribute("VoidwalkerSetActive", stats.SetBonus == true)' in gear_visual_source
+assert 'if stats.SetBonus and torso then' in gear_visual_source
+assert 'emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"' in gear_visual_source
+assert "trail.Lifetime = 0.16" in gear_visual_source
+assert 'aura.Name = "VoidwalkerSetAura"' in gear_visual_source
+
+
+# Sprint 4.96 — server-authoritative gear upgrade progression.
+gear_upgrade_source = Path("src/ServerScriptService/Server/Services/GearService.lua").read_text()
+gear_upgrade_client = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+assert "local MAX_GEAR_LEVEL = 5" in gear_upgrade_source
+assert "local GEAR_UPGRADE_RATE = 0.12" in gear_upgrade_source
+assert "item.Level = math.clamp(math.floor(tonumber(item.Level) or 1), 1, MAX_GEAR_LEVEL)" in gear_upgrade_source
+assert "local function getGearMultiplier(item)" in gear_upgrade_source
+assert "local function getUpgradeCost(item)" in gear_upgrade_source
+assert "local multiplier = getGearMultiplier(item)" in gear_upgrade_source
+assert "DamageBonus = (definition.DamageBonus or 0) * multiplier" in gear_upgrade_source
+assert "DefenseBonus = (definition.DefenseBonus or 0) * multiplier" in gear_upgrade_source
+assert "if payload.Action == \"Upgrade\" then" in gear_upgrade_source
+upgrade_start = gear_upgrade_source.index('if payload.Action == "Upgrade" then')
+upgrade_end = gear_upgrade_source.index('if payload.Action == "Equip" or payload.Action == "Unequip" then', upgrade_start)
+upgrade_block = gear_upgrade_source[upgrade_start:upgrade_end]
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in upgrade_block
+assert 'ProgressionService:CanEnterZone(player, "VoidFrontier")' in upgrade_block
+assert '(root.Position - station.Position).Magnitude > 18' in upgrade_block
+assert 'if not selected then' in upgrade_block
+assert 'local cost = getUpgradeCost(selected)' in upgrade_block
+assert 'selected.Level = cost.NextLevel' in upgrade_block
+assert 'if balance < amount then' in upgrade_block
+assert upgrade_block.index('if balance < amount then') < upgrade_block.index('profile.Coins = balances.Coins - amount')
+assert upgrade_block.index('if balance < amount then') < upgrade_block.index('profile.Materials[resource] = balances[resource] - amount')
+assert 'UpgradeCost = getUpgradeCost(item)' in gear_upgrade_source
+assert 'Level = item.Level or 1, MaxLevel = MAX_GEAR_LEVEL' in gear_upgrade_source
+assert 'Level = 1, CraftedAt = os.time()' in gear_upgrade_source
+assert 'Action = "Upgrade"' in gear_upgrade_client
+assert 'gearUpgradeButtons' in gear_upgrade_client
+assert 'upgrade.Text = upgradeCost and "УЛУЧШИТЬ" or "МАКС. УР."' in gear_upgrade_client
+
+
+# Sprint 4.97 — unique Star Eater sigil and boss-only artifact progression.
+artifact_catalog_source = Path("src/ReplicatedStorage/Shared/Config/ArtifactCatalog.lua").read_text()
+artifact_bonus_source = Path("src/ServerScriptService/Server/Services/ArtifactBonusService.lua").read_text()
+artifact_inventory_source = Path("src/ServerScriptService/Server/Services/InventoryService.lua").read_text()
+void_boss_source = Path("src/ServerScriptService/Server/Services/VoidBossService.lua").read_text()
+forgotten_boss_source = Path("src/ServerScriptService/Server/Services/ForgottenHeartBossService.lua").read_text()
+ancient_temple_boss_source = Path("src/ServerScriptService/Server/Services/AncientTempleBossService.lua").read_text()
+assert 'StarEaterSigil = {' in artifact_catalog_source
+assert 'BossDamageBonus = 0.08, Weight = 0, BossOnly = true' in artifact_catalog_source
+assert 'function ArtifactBonusService:GetBossDamageBonus(profile)' in artifact_bonus_source
+assert 'scaledBonus = (tonumber(definition.BossDamageBonus) or 0) * (1 + (level - 1) * 0.25)' in artifact_bonus_source
+assert 'return math.clamp(totalBonus, 0, 0.25)' in artifact_bonus_source
+assert 'BossDamageBonus = math.min(0.25' in artifact_inventory_source
+assert 'if definition.BossOnly ~= true then totalWeight +=' in artifact_inventory_source
+assert 'if definition.BossOnly ~= true then' in artifact_inventory_source
+assert 'local function grantBossArtifact(player, profile)' in void_boss_source
+assert 'if type(artifact) == "table" and artifact.Id == definition.Id then' in void_boss_source
+assert "Unique boss rewards bypass the normal crafting capacity" in void_boss_source
+assert 'Origin = "VoidBoss"' in void_boss_source and 'BossId = "StarEater"' in void_boss_source
+assert 'local sigilGranted = grantBossArtifact(player, profile)' in void_boss_source
+for boss_source in (void_boss_source, forgotten_boss_source, ancient_temple_boss_source):
+    assert 'ArtifactBonusService:GetBossDamageBonus(profile)' in boss_source
+    assert 'gearDamage + artifactDamage' in boss_source
+
+
+# Release 1.0 / Milestone 1 — visible egg carrying and truthful inventory capacity.
+egg_service_release = Path("src/ServerScriptService/Server/Services/EggService.lua").read_text()
+egg_client_release = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+assert 'local function syncCarryVisuals(player, profile)' in egg_service_release
+assert 'local visibleCount = math.min(#inventory, 3)' in egg_service_release
+assert 'body.Name = "CarriedEgg_" .. index' in egg_service_release
+assert 'shellWeld.Part0 = torso' in egg_service_release
+assert 'bandWeld.Part0 = body' in egg_service_release
+assert 'local function syncPlayerEggState(player, profile)' in egg_service_release
+assert 'player:SetAttribute("EggCapacity", EGG_CAPACITY)' in egg_service_release
+assert 'syncPlayerEggState(player, profile)' in egg_service_release
+assert 'player.CharacterAdded:Connect(function()' in egg_service_release
+assert 'Яйца: %d / %d' in egg_client_release
+assert '"EggCapacity"' in egg_client_release
+
+
+# Release 1.0 / Milestone 2 — seven-zone progression graph and trial gates.
+biome_catalog_source = Path("src/ReplicatedStorage/Shared/Config/BiomeCatalog.lua").read_text()
+progression_source = Path("src/ServerScriptService/Server/Services/ProgressionService.lua").read_text()
+fire_trial_source = Path("src/ServerScriptService/Server/Services/FireTrialService.lua").read_text()
+crystal_trial_source = Path("src/ServerScriptService/Server/Services/CrystalTrialService.lua").read_text()
+ancient_temple_boss_source = Path("src/ServerScriptService/Server/Services/AncientTempleBossService.lua").read_text()
+
+zone_rows = re.findall(
+    r'\{ Id = "([^"]+)", DisplayName = "[^"]+", RequiredLevel = (\d+), RequiredQuest = (nil|"[^"]+")',
+    game_config,
+)
+zone_ids = [zone_id for zone_id, _, _ in zone_rows]
+assert len(zone_ids) == 7, f"Expected seven main travel zones, got {zone_ids}"
+assert len(zone_ids) == len(set(zone_ids)), "Progression zone IDs must be unique"
+assert zone_ids == [
+    "StarterIsland", "EmeraldWilds", "FrostHighlands", "Emberlands",
+    "CrystalRealm", "AncientHeights", "VoidFrontier",
+]
+zone_levels = [int(level) for _, level, _ in zone_rows]
+assert zone_levels == sorted(zone_levels), "Biome level requirements must increase in travel order"
+assert zone_levels == [1, 5, 12, 22, 35, 50, 75]
+
+portal_targets = re.findall(
+    r'makeBiomePortal\(\s*[^,]+,\s*"[^"]+",\s*Vector3\.new\([^)]*\),\s*'
+    r'Color3\.fromRGB\([^)]*\),\s*"([^"]+)"',
+    world,
+)
+assert portal_targets, "World must contain generated biome travel portals"
+assert set(portal_targets).issubset(set(zone_ids)), (
+    f"Portal targets without progression definitions: {sorted(set(portal_targets) - set(zone_ids))}"
+)
+assert set(zone_ids).issubset(set(portal_targets)), (
+    f"Progression zones missing a portal route: {sorted(set(zone_ids) - set(portal_targets))}"
+)
+assert 'prompt.Name = "ZoneTravelPrompt"' in world
+assert 'descendant.Name == "ZoneTravelPrompt"' in progression_source
+assert 'self:CanEnterZone(player, zoneId)' in progression_source
+assert 'profile.UnlockedZones[zone.Id] = true' in progression_source
+
+# Each quest referenced by a zone must have a real server-side completion writer.
+quest_writers = {
+    "emerald_trial": progression_source,
+    "frost_trial": progression_source,
+    "ember_trial": fire_trial_source,
+    "crystal_trial": crystal_trial_source,
+    "ancient_temple_boss": ancient_temple_boss_source,
+}
+for quest_id, source in quest_writers.items():
+    assert f'profile.CompletedQuests.{quest_id} = true' in source, (
+        f"Progression gate {quest_id} has no server-side completion writer"
+    )
+    assert f'"{quest_id}"' in game_config, f"Quest {quest_id} is not referenced by zone configuration"
+
+# Egg-only Forgotten Cave is a real secret sub-area, not an accidental ninth main travel zone.
+assert 'ForgottenCave = {' in biome_catalog_source
+assert 'local forgottenCave' in world and 'ForgottenCaveCache' in world
+assert "ForgottenCave" not in zone_ids
+
+
+# Sprint 4.98 — Star Eater client-side combat presentation.
+void_boss_client_source = Path("src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua").read_text()
+for visual_token in (
+    "getLocalVoidBossParts", "VoidBossLocalHighlight", "VoidBossClientFXAttachment",
+    "VoidBossClientStarParticles", "updateVoidBossVisual", "playVoidBossPhaseTransition",
+    "playVoidBossHitReaction", "playVoidBossTelegraph", "playVoidBossPlayerDamageFeedback",
+    "playVoidBossVictory", "VoidBossLocalPulse", "NestRaidersVoidBossCameraShake",
+):
+    assert visual_token in void_boss_client_source, visual_token
+assert 'player:GetAttributeChangedSignal("VoidBossPhase"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossHitPulse"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossWindup"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossDamagePulse"):Connect' in void_boss_client_source
+assert 'player:GetAttributeChangedSignal("VoidBossRewardReveal"):Connect' in void_boss_client_source
+assert 'player:GetAttribute("CurrentBiome") ~= "VoidFrontier"' in void_boss_client_source
+assert 'particles.Rate = inVoid and not completed and (phase * 4) or 0' in void_boss_client_source
+assert 'createVoidBossPulseRing(core.Position, radius' in void_boss_client_source
+
+
+# Sprint 4.99 — Ancient Heights Skyroot Observatory exploration loop.
+skyroot_service = Path("src/ServerScriptService/Server/Services/AncientSkyrootService.lua").read_text()
+assert 'skyroot.Name = "SkyrootObservatory"' in world
+assert 'skyroot.Name = "SkyrootObservatory"' in world and 'skyrootPlatform:SetAttribute("SkyrootWalkable", true)' in world
+assert 'skyrootCauseway:SetAttribute("SkyrootWalkable", true)' in world
+assert 'skyrootFragments.Name = "SkyrootFragments"' in world
+assert world.count('prompt.Name = "CollectSkyrootFragmentPrompt"') == 1
+assert '"AncientSkyrootService"' in server
+assert 'profile.QuestProgress.SkyrootFragments' in skyroot_service
+assert 'profile.CompletedQuests.ancient_skyroot_observatory == true' in skyroot_service
+assert 'profile.CompletedQuests.ancient_skyroot_observatory = true' in skyroot_service
+assert 'ProgressionService:CanEnterZone(player, "AncientHeights")' in skyroot_service
+assert 'player:GetAttribute("CurrentBiome") ~= "AncientHeights"' in skyroot_service
+assert 'prompt.MaxActivationDistance + 2' in skyroot_service
+assert 'table.find(FRAGMENT_IDS, fragmentId)' in skyroot_service
+assert 'player:SetAttribute("SkyrootFragmentCount"' in skyroot_service
+assert 'player:SetAttribute("SkyrootObservatoryCompleted"' in skyroot_service
+assert 'REWARD_MOONPETALS = 8' in skyroot_service
+assert 'REWARD_STARSHARDS = 5' in skyroot_service
+assert 'REWARD_COINS = 600' in skyroot_service
+assert 'REWARD_XP = 350' in skyroot_service
+assert 'SkyrootObservatoryPlatform' in world_health
+assert 'SkyrootCauseway' in world_health
+assert 'CollectSkyrootFragmentPrompt' in world_health
+assert 'SkyrootFragmentCount' in client
+assert 'SkyrootObservatoryCompleted' in client
+assert 'НЕБЕСНАЯ ОБСЕРВАТОРИЯ' in client
+
+
+# Sprint 5.00 — World-exclusive Skyroot Wisp companion reward.
+skyroot_service = Path("src/ServerScriptService/Server/Services/AncientSkyrootService.lua").read_text()
+assert 'SkyrootWisp = {' in companion_catalog and 'WorldExclusive = true' in companion_catalog
+assert 'Weight = 0' in companion_catalog and 'AcquisitionLabel = "Только за восстановление Небесной обсерватории"' in companion_catalog
+assert 'Kind = "SkyrootWisp"' in companion_service and 'SkyrootWispHalo' in companion_service
+assert 'REWARD_COMPANION_ID = "SkyrootWisp"' in skyroot_service
+assert 'profile.DiscoveredSpecies[REWARD_COMPANION_ID] = true' in skyroot_service
+assert 'profile.DiscoveredBiomes[REWARD_COMPANION_ID] = "Небесная обсерватория"' in skyroot_service
+assert 'Origin = "SkyrootObservatory"' in skyroot_service
+assert 'grantUniqueCompanion(player, profile)' in skyroot_service
+assert 'WorldExclusive = definition.WorldExclusive == true' in collection_service
+assert 'if not exclusiveReward then' in collection_service
+assert 'entry.WorldExclusive' in client
+assert 'definitionA.WorldExclusive' in inventory and 'definitionB.WorldExclusive' in inventory
+assert 'SkyrootFragments = {}' in profile_template
+
+# The observatory reward notice resolves its name from the shared catalog, not an out-of-scope local.
+assert 'CompanionCatalog[REWARD_COMPANION_ID].Name' in skyroot_service
+
+
+# Sprint 5.01 — Ancient Heights meteorfall live event.
+meteorfall_service = Path("src/ServerScriptService/Server/Services/MeteorfallService.lua").read_text()
+assert '"MeteorfallService"' in server
+assert 'local WARNING_SECONDS = 20' in meteorfall_service
+assert 'local METEOR_COUNT = 5' in meteorfall_service
+assert 'local SCAVENGE_SECONDS = 120' in meteorfall_service
+assert 'CurrentBiome") ~= "AncientHeights"' in meteorfall_service
+assert 'ProgressionService:CanEnterZone(player, "AncientHeights")' in meteorfall_service
+assert 'CollectMeteorShardPrompt' in meteorfall_service
+assert 'MeteorfallClaimedNodes' in meteorfall_service
+assert 'MeteorfallCompletedEventId' in meteorfall_service
+assert 'FOX_REWARD_ID = "MeteorFox"' in meteorfall_service
+assert 'grantMeteorFox(player, profile, eventId)' in meteorfall_service
+assert 'MeteorShard = 0' in profile_template
+assert 'LastMeteorfallClaimEventId = ""' in profile_template
+assert 'MeteorfallClaimedNodes = {}' in profile_template
+assert 'MeteorfallCompletedEventId = ""' in profile_template
+assert 'MeteorShards' in player_data
+assert 'MeteorfallEventPanel' in client
+assert 'MeteorfallCollected' in client
+assert 'MeteorfallPhase' in client
+assert 'MeteorFox = {' in companion_catalog and 'WorldExclusive = true' in companion_catalog
+assert 'Kind = "MeteorFox"' in companion_service and 'MeteorFoxTail' in companion_service

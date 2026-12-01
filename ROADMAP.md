@@ -26,7 +26,7 @@ Status legend: [x] done · [ ] not done · [~] in progress
 - [x] Companion passive income prototype.
 - [x] Minimal HUD for coins, eggs, companions, and level.
 - [x] Server-assigned personal nest plots with ownership labels and private hatch validation.
-- [ ] Carry animation and world egg inventory UI.
+- [x] Server-synced carried-egg avatar visuals (up to three biome-tinted eggs) and a live EggCount / EggCapacity HUD counter; visuals rebuild after respawn.
 - [x] First stylized placeholder companion models follow the owner (maximum 3 visible).
 - [x] Server-authoritative companion collection inventory with unique instance IDs.
 - [x] Equip / unequip up to 3 active companions through a touch-friendly Russian UI.
@@ -1691,3 +1691,135 @@ Source and automated packaging checks do not substitute for actual gameplay test
 - [x] Add a responsive gear panel and open it from the Void Forge prompt.
 - [x] Fix the Void Forge station lookup to match the actual world anvil.
 - [ ] Roblox Studio: verify R6/R15 visuals, respawn persistence, all four crafting recipes, equip replacement, set bonus, boss damage and incoming damage reduction.
+
+
+### Sprint 4.94 — Voidwalker gear integrity and regression gate
+- [x] Add static checks for inventory normalization, duplicate instance rejection, four-slot ownership and the complete-set threshold.
+- [x] Lock server-side crafting checks for Void Frontier access, forge proximity, capacity, duplicate recipes and resource sufficiency.
+- [x] Assert all resource balances are validated before any currency or material is deducted.
+- [x] Cover equip/unequip ownership and slot matching, stat clamping, respawn refresh and health-ratio preservation.
+- [x] Verify all four catalog entries map to the intended slots and Voidwalker set.
+- [ ] Roblox Studio: test R6/R15 appearance, all four recipes, invalid remote payloads, insufficient resources, replacement/unequip, death/respawn, rejoin persistence and combat damage/defense in a two-player session.
+
+
+### Sprint 4.95 — Voidwalker visual fidelity and combat presentation
+- [x] Replace fixed-size torso/head armor placement with avatar-part-relative sizing for R6 and R15 rigs.
+- [x] Add layered Riftblade details, a weapon energy trail and a grip/guard/pommel silhouette.
+- [x] Add layered Voidplate chest core and shoulder accents.
+- [x] Add Starhelm side guards, crest and controlled sparkle emitter.
+- [x] Add a layered Nebula Cloak silhouette and subtle nebula particles.
+- [x] Add a restrained full-set Highlight and particle core when all four Voidwalker pieces are equipped.
+- [x] Preserve existing server-authoritative gear damage/defense modifiers in Void, Ancient Temple, Forgotten Heart and raid combat.
+- [x] Add static regression assertions for rig fallbacks, proportional sizing, named visual components and full-set activation.
+- [ ] Roblox Studio: visually inspect R6/R15 attachment alignment, weapon grip/trail, cape clipping, particle cost and full-set aura on desktop/mobile.
+- [ ] Roblox Studio: verify actual damage/defense changes against all four combat modes with one-piece and four-piece loadouts.
+
+
+### Sprint 4.96 — Voidwalker gear upgrade progression
+- [x] Add persistent item levels I–V while migrating existing crafted gear safely to level I.
+- [x] Scale each item's existing damage, defense, health and movement bonuses by its server-owned upgrade level.
+- [x] Add slot-specific upgrade materials: crystal shards, ash crystals, moon petals and elderwood essence.
+- [x] Add deterministic upgrade costs in coins and Starshards, increasing with each level.
+- [x] Validate ownership, level cap, Void Frontier access, forge distance and every balance before deducting any resource.
+- [x] Apply upgraded stats immediately and preserve existing respawn/profile persistence behavior.
+- [x] Add per-item upgrade controls, level/cost display and max-level state to the existing gear panel.
+- [x] Add static regression assertions for upgrade validation, atomic cost checks, level clamping and UI wiring.
+- [ ] Roblox Studio: test all four item paths through levels I–V, insufficient balances, forged IDs, max-level rejection, respawn and rejoin persistence.
+- [ ] Roblox Studio: validate final combat balance with mixed-level and full-set equipment in boss fights and two-player raids.
+
+
+### Sprint 4.97 — Star Eater boss relic and combat specialization
+- [x] Add the unique legendary Star Eater Sigil to the existing artifact catalog; keep it excluded from random artifact crafting.
+- [x] Grant the sigil once as a guaranteed reward for the first Star Eater victory, with duplicate protection and existing artifact collection capacity validation.
+- [x] Add a server-authoritative boss-damage bonus resolver that reads only owned and equipped artifacts.
+- [x] Scale the sigil's boss damage bonus by artifact level and cap total bonus from equipped artifacts at 25%.
+- [x] Apply the bonus to player damage against the Star Eater, Forgotten Heart Guardian and Ancient Temple Guardian without changing incoming damage or PvP calculations.
+- [x] Include the boss damage effect in the existing inventory snapshot and artifact description.
+- [x] Add regression assertions for boss-only crafting exclusion, reward ownership, level scaling and all three boss integrations.
+- [ ] Roblox Studio: defeat the Star Eater and verify exactly one sigil is added to the existing artifact collection.
+- [ ] Roblox Studio: equip/unequip the sigil and compare boss damage with no sigil, level I and higher artifact levels.
+- [ ] Roblox Studio: confirm the relic does not affect egg crafting, PvP duels, raid core damage or incoming boss attacks.
+- [ ] Roblox Studio: verify collection capacity behavior and save/rejoin persistence.
+
+
+### Release 1.0 — Milestone 1: complete first egg loop presentation
+- [x] Add server-synchronized carried-egg visuals based on the actual saved egg inventory; show up to three biome-tinted eggs on the avatar.
+- [x] Rebuild carried-egg visuals when the character respawns and after profile load, world pickup, and hatching.
+- [x] Expose the server-defined egg capacity and show the live eggs / capacity count in the HUD.
+- [x] Add regression assertions for avatar attachment, visual count cap, profile synchronization, respawn rebuild, and HUD capacity.
+- [ ] Roblox Studio: collect one, two, and three eggs in different biomes; verify the correct colors and no duplicate visuals.
+- [ ] Roblox Studio: collect more than three eggs; verify the HUD continues counting the full inventory while the avatar visual remains capped at three.
+- [ ] Roblox Studio: hatch eggs and respawn; verify the visual rack updates/removes correctly and never changes the actual inventory.
+- [ ] Roblox Studio: verify R6/R15 attachment, movement, collisions, and mobile readability.
+
+
+### Release 1.0 — Milestone 2: seven-zone progression graph audit
+- [x] Audit the seven main travel zones and confirm the configured unlock levels increase in order: 1, 5, 12, 22, 35, 50 and 75.
+- [x] Audit every generated portal destination against the progression configuration; verify all seven zones have a route and every route target is a defined zone.
+- [x] Trace each required quest gate to its server-side completion writer: Emerald Trial, Frost Trial, Heart of Fire, Prism Trial and Ancient Temple Guardian.
+- [x] Confirm the Forgotten Cave is an existing secret sub-area with its own egg/reward content, not an accidental eighth main travel zone.
+- [x] Add static regression checks for zone uniqueness, ordered level gates, portal graph coverage and quest completion writers.
+- [x] Build the Roblox Studio place and pass the playable-first regression suite on commit cdbafccf5dc656220d2f64301f60d968927408a9.
+- [ ] Roblox Studio: test every portal with a fresh level-1 profile; blocked destinations must reject travel without changing CurrentBiome or position.
+- [ ] Roblox Studio: complete each preceding trial and verify the next biome unlocks only after both level and quest requirements are met.
+- [ ] Roblox Studio: test all return portals, relog persistence, and direct/remote attempts to enter locked zones.
+- [ ] Review Ancient Heights content breadth: WorldBuilder currently labels it as the first open platform of a larger biome slice; confirm it meets the intended 1.0 exploration target before calling the world complete.
+
+
+### Sprint 4.98 — Star Eater visual choreography and combat feedback
+- [x] Add a local-only phase aura and controlled star particles for the Star Eater; colors and intensity reflect phases I–III.
+- [x] Add a distinct phase-transition pulse, hit reaction and boss-core energy response.
+- [x] Add attack-specific visual telegraphs for Rift Slam, Void Pulse, Starfall and Collapse while retaining the server's ground warning markers as the authoritative dodge cues.
+- [x] Add restrained player camera/screen feedback for major phase changes, Collapse, incoming hits and victory.
+- [x] Keep all effects client-local and gated to the player's current Void Frontier session; do not change boss health, attack selection, damage, loot or PvP.
+- [x] Add source regression checks for all presentation hooks and local effect lifecycles.
+- [ ] Roblox Studio: verify each phase and all four attacks; compare warning marker timing with actual damage windows.
+- [ ] Roblox Studio: confirm one player's phase, hit flashes and camera effects never appear on another player's screen.
+- [ ] Roblox Studio: verify victory effects play once, stop idle particles, and do not replay after rejoin.
+- [ ] Roblox Studio: check mobile frame rate and visual clarity with the Voidwalker full-set aura active.
+
+
+### Sprint 4.99 — Ancient Heights: Skyroot Observatory exploration expansion
+- [x] Add a new westward floating-island destination without replacing the existing Elder Canopy, Whispering Grove, Forgotten Cave or Ancient Tree Temple.
+- [x] Connect the new island to the existing Ancient Heights landing through a solid walkable causeway with navigation inlays and edge markers.
+- [x] Build a distinct Skyroot Observatory silhouette with a floating foundation, four ruin columns, central spire, glowing lens and discovery sign.
+- [x] Add four individually collectible Skyroot fragments distributed around the observatory.
+- [x] Persist fragment discovery per player; prevent duplicate collection, invalid biome claims, remote-distance abuse and duplicate completion rewards.
+- [x] Award a one-time completion bundle: 8 Moonpetals, 5 Starshards, 600 coins and 350 XP.
+- [x] Surface saved fragment progress and completion in the existing Ancient Heights trial panel.
+- [x] Extend WorldHealthCheck and source regression coverage for the route, island, fragments, service registration and reward gates.
+- [ ] Roblox Studio: traverse the causeway from both ends; verify all sections are connected, collision-safe and reachable after respawn.
+- [ ] Roblox Studio: collect all four fragments in two-player play; verify independent progress, duplicate rejection and one-time rewards.
+- [ ] Roblox Studio: leave/rejoin between fragments; verify progress persistence and HUD synchronization.
+- [ ] Roblox Studio: test the island and UI on desktop, tablet and narrow mobile screens; inspect particle cost and text fit.
+
+
+### Sprint 5.00 — World-exclusive companion: Skyroot Wisp
+- [x] Add Skyroot Wisp as a Legendary world-exclusive species with zero hatch weight and a clear acquisition source.
+- [x] Grant exactly one Skyroot Wisp when a player completes the four-fragment Skyroot Observatory objective.
+- [x] Persist species discovery and acquisition biome; keep the reward safe against repeat claims and profile rejoin.
+- [x] Add a dedicated companion follower model with a luminous core, halo, crown, wing accents and local light.
+- [x] Extend Collection Book metadata and UI to distinguish world-exclusive rewards from hatchable and boss-exclusive species.
+- [x] Prevent world-exclusive reward companions from entering the breeding pool.
+- [x] Add the Skyroot fragment progress table to the default profile template and add regression coverage.
+- [ ] Roblox Studio: complete the observatory objective; verify one Skyroot Wisp appears in collection and follows the player.
+- [ ] Roblox Studio: rejoin and revisit the observatory; verify the pet and discovery persist and no duplicate is granted.
+- [ ] Roblox Studio: verify Skyroot Wisp shows its world-exclusive acquisition label and has no egg hatch chance.
+- [ ] Roblox Studio: attempt to breed Skyroot Wisp; verify the server rejects the request without consuming either parent.
+- [ ] Roblox Studio: verify active companion limit, follower refresh, R6/R15 and mobile readability.
+
+
+### Sprint 5.01 — Ancient Heights live event: Meteorfall
+- [x] Add a server-scheduled Meteorfall event that runs only while players are present in Ancient Heights, with a first-event delay and repeat interval.
+- [x] Publish per-player warning, impact and scavenging phases with a countdown; keep event state server-authoritative.
+- [x] Spawn five visible falling meteors with impact markers, lighting, particle trails and collectible meteor shards on the existing Ancient Landing.
+- [x] Validate biome, unlocked zone, living character, prompt distance and event identity before accepting a shard claim.
+- [x] Persist per-event node claims and the total MeteorShard material balance; reject duplicate claims and concurrent duplicate interactions.
+- [x] Grant the world-exclusive Legendary Meteor Fox, 900 coins and 450 XP exactly once after collecting all five shards in an event.
+- [x] Add a dedicated Meteor Fox follower model and Collection Book acquisition metadata; keep it out of egg hatch pools and breeding.
+- [x] Add the responsive Ancient Heights event HUD, profile defaults and static regression coverage.
+- [ ] Roblox Studio: observe the warning and five meteor impacts; verify every shard spawns on safe walkable ground.
+- [ ] Roblox Studio: collect all five shards; verify progress, MeteorShard balance and the one-time Meteor Fox reward.
+- [ ] Roblox Studio: test duplicate prompt activation, death, leaving the biome and two-player simultaneous collection.
+- [ ] Roblox Studio: rejoin after completion; verify the pet and material balance persist and no duplicate reward is granted.
+- [ ] Roblox Studio: check mobile HUD layout, impact visibility and particle performance.

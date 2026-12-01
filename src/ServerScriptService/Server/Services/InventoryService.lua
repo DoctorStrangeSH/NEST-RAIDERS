@@ -200,6 +200,7 @@ local function makeSnapshot(profile)
                 GatherBonus = math.min(0.50, (tonumber(definition.GatherBonus) or 0) * (1 + (level - 1) * 0.25)),
                 ResearchBonus = math.min(0.50, (tonumber(definition.ResearchBonus) or 0) * (1 + (level - 1) * 0.25)),
                 HatchBonus = math.min(0.30, (tonumber(definition.HatchBonus) or 0) * (1 + (level - 1) * 0.25)),
+                BossDamageBonus = math.min(0.25, (tonumber(definition.BossDamageBonus) or 0) * (1 + (level - 1) * 0.25)),
                 DevOnly = artifact.DevOnly == true,
                 Equipped = equippedArtifacts[artifact.InstanceId] == true,
             })
@@ -492,11 +493,15 @@ function InventoryService:HandleRequest(player, payload)
         local coins = math.max(0, math.floor(tonumber(profile.Coins) or 0))
         if coins < 250 then return { Ok = false, Message = "Для создания артефакта нужно 250 монет." } end
         local totalWeight = 0
-        for _, definition in pairs(ArtifactCatalog) do totalWeight += definition.Weight end
+        for _, definition in pairs(ArtifactCatalog) do
+            if definition.BossOnly ~= true then totalWeight += math.max(0, tonumber(definition.Weight) or 0) end
+        end
         local roll, selected = math.random() * totalWeight, nil
         for _, definition in pairs(ArtifactCatalog) do
-            roll -= definition.Weight
-            if roll <= 0 then selected = definition break end
+            if definition.BossOnly ~= true then
+                roll -= math.max(0, tonumber(definition.Weight) or 0)
+                if roll <= 0 then selected = definition break end
+            end
         end
         selected = selected or ArtifactCatalog.RootSigil
         for material, cost in pairs(costs) do profile.Materials[material] = balances[material] - cost end
@@ -715,8 +720,9 @@ function InventoryService:HandleRequest(player, payload)
         end
         local definitionA = CompanionCatalog[parentA.Id]
         local definitionB = CompanionCatalog[parentB.Id]
-        if (definitionA and definitionA.BossExclusive) or (definitionB and definitionB.BossExclusive) then
-            return { Ok = false, Message = "Страж Сердцевины — награда за победу. Он не участвует в разведении." }
+        if (definitionA and (definitionA.BossExclusive or definitionA.WorldExclusive))
+            or (definitionB and (definitionB.BossExclusive or definitionB.WorldExclusive)) then
+            return { Ok = false, Message = "Уникальные наградные питомцы не участвуют в разведении." }
         end
         local levelA = math.clamp(math.floor(tonumber(parentA.Level) or 1), 1, MAX_COMPANION_LEVEL)
         local levelB = math.clamp(math.floor(tonumber(parentB.Level) or 1), 1, MAX_COMPANION_LEVEL)

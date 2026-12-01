@@ -36,11 +36,13 @@ local function buildSnapshot(profile)
         local isDiscovered = profile.DiscoveredSpecies[definition.Id] == true
         if isDiscovered then discovered += 1 end
         local eggId = definition.EggId
-        local biomeName = definition.BossExclusive and (definition.AcquisitionBiome or "Храм Древнего древа") or "Зелёный луг"
-        local eggName = definition.BossExclusive and "Награда за босса" or "Яйцо луга"
+        local exclusiveReward = definition.BossExclusive == true or definition.WorldExclusive == true
+        local biomeName = exclusiveReward and (definition.AcquisitionBiome or "Особая локация") or "Зелёный луг"
+        local eggName = definition.BossExclusive and "Награда за босса"
+            or (definition.WorldExclusive and "Награда за исследование" or "Яйцо луга")
         local biomeChance = 0
         local baseBiomeChance = 0
-        if not definition.BossExclusive then
+        if not exclusiveReward then
             eggId = eggId or "MeadowEgg"
             for _, biome in pairs(BiomeCatalog) do
                 for _, egg in pairs(biome.Eggs or {}) do
@@ -69,6 +71,7 @@ local function buildSnapshot(profile)
             DiscoveredBiome = profile.DiscoveredBiomes[definition.Id],
             HybridOnly = definition.Hybrid == true,
             BossExclusive = definition.BossExclusive == true,
+            WorldExclusive = definition.WorldExclusive == true,
             AcquisitionLabel = definition.AcquisitionLabel,
             OwnedCount = count,
             Discovered = isDiscovered,

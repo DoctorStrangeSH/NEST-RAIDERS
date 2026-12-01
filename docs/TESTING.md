@@ -1344,3 +1344,49 @@ Static regression checks cover species preferences, destination collection, weig
 - [ ] Test raid combat with two players; verify each player's damage/defense stats are applied only to the correct player.
 - [ ] Rejoin a published private test server; verify gear collection and equipped slots persist.
 - [ ] Check the gear panel, cards, buttons and scrolling on desktop, tablet and mobile.
+
+
+## Sprint 4.98 — Star Eater visual choreography
+- [ ] Enter Void Frontier before completing the trial; verify the boss aura is visible but no combat effects play while away from the arena.
+- [ ] Complete the Void Trial and attack the Star Eater; verify the core hit reaction and phase-I violet aura.
+- [ ] Reduce health below 65%; verify the phase-II blue transition pulse and stronger particle rate.
+- [ ] Reduce health below 30%; verify the phase-III magenta transition and Collapse warning presentation.
+- [ ] Trigger Rift Slam, Void Pulse, Starfall and Collapse; verify each attack has the correct visual cue and the existing server ground markers remain the dodge source.
+- [ ] Get hit and dodge successfully; verify only the local player's screen/camera reacts.
+- [ ] Defeat the boss; verify the gold victory reveal plays once and idle effects stop.
+- [ ] Repeat with two players at different boss phases; verify effects, hit reactions, and victory state remain isolated per player.
+- [ ] Verify particles and local highlights do not persist or render when the player leaves Void Frontier.
+- [ ] Check performance and readability on 375 px mobile and desktop with Voidwalker gear effects enabled.
+
+
+## Sprint 4.99 — Skyroot Observatory
+- [ ] Travel from Ancient Landing to the Skyroot Observatory; verify the causeway has no gaps, invisible collision and unsafe edges.
+- [ ] Collect Dawn, Gale, Crown and Horizon fragments in any order; verify each unique fragment counts once.
+- [ ] Attempt to collect the same fragment twice; verify no duplicate progress or rewards.
+- [ ] Complete the set; verify exactly +8 Moonpetals, +5 Starshards, +600 coins and +350 XP.
+- [ ] Rejoin with one, two or three fragments collected; verify progress is restored and only missing fragments remain claimable.
+- [ ] Test two players independently collecting the same world fragments; verify both players can complete their own saved sets.
+- [ ] Attempt collection outside Ancient Heights, while dead, and from beyond prompt distance; verify no progress or reward.
+- [ ] Check the Ancient Heights panel at desktop and mobile widths; verify the observatory row does not clip the boss HUD or overlap secret rows.
+
+
+## Sprint 5.00 — Skyroot Wisp world-exclusive companion
+- [ ] Complete the Skyroot Observatory fragments on a test profile; verify one Skyroot Wisp is granted.
+- [ ] Confirm the follower model is visible and correctly follows on R6 and R15 characters.
+- [ ] Rejoin and return to the Observatory; confirm the Wisp remains in the collection and cannot be granted twice.
+- [ ] Open the Collection Book; confirm the Wisp is labeled as an Observatory reward with no egg or hatch percentage.
+- [ ] Attempt to breed the Wisp with an ordinary companion; confirm the server rejects the request and preserves both companions.
+- [ ] Complete the reward while already having three active companions; confirm the Wisp is still owned and can be equipped later.
+
+
+## Sprint 5.01 — Meteorfall live event
+- [ ] Enter Ancient Heights and wait for the warning countdown; verify the event begins only when a player is present in the biome.
+- [ ] Watch all five meteor impacts; verify telegraph markers precede impact and shards land on the Ancient Landing platform.
+- [ ] Collect the five shards in any order; verify each adds one MeteorShard and the progress HUD updates.
+- [ ] Try collecting the same shard twice and trigger the same prompt from two players simultaneously; verify no duplicate reward per player/node.
+- [ ] Complete the event; verify exactly one Legendary Meteor Fox, +900 coins and +450 XP are awarded.
+- [ ] Complete the event while already owning three active companions; verify the Meteor Fox is owned and can be equipped later.
+- [ ] Leave Ancient Heights, die during the warning, and attempt collection after the scavenging window; verify no invalid claims.
+- [ ] Rejoin after event completion; verify the Meteor Fox and MeteorShard balance persist and the reward cannot be claimed again.
+- [ ] Verify Collection Book shows the Meteor Fox as a world-exclusive reward with no egg hatch percentage.
+- [ ] Check desktop, tablet and narrow mobile HUD placement, meteor readability and particle performance.

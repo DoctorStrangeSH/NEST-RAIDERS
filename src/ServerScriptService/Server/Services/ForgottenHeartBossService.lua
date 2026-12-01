@@ -10,6 +10,7 @@ local ProgressionService = require(ServerScriptService.Server.Services.Progressi
 local EconomyService = require(ServerScriptService.Server.Services.EconomyService)
 local CompanionService = require(ServerScriptService.Server.Services.CompanionService)
 local CompanionCatalog = require(ReplicatedStorage.Shared.Config.CompanionCatalog)
+local ArtifactBonusService = require(ServerScriptService.Server.Services.ArtifactBonusService)
 
 local ForgottenHeartBossService = {}
 local MAX_HEALTH = 360
@@ -257,7 +258,8 @@ function ForgottenHeartBossService:Init()
             if self._lastHit[player] and now - self._lastHit[player] < HIT_COOLDOWN then return end
             self._lastHit[player] = now
             local gearDamage = math.clamp(tonumber(player:GetAttribute("GearDamageBonus")) or 0, 0, 0.6)
-            local dealtDamage = math.max(1, math.floor(HIT_DAMAGE * (1 + gearDamage) + 0.5))
+            local artifactDamage = ArtifactBonusService:GetBossDamageBonus(profile)
+            local dealtDamage = math.max(1, math.floor(HIT_DAMAGE * (1 + gearDamage + artifactDamage) + 0.5))
             progress.ForgottenHeartBossHealth = math.max(0, progress.ForgottenHeartBossHealth - dealtDamage)
             player:SetAttribute("ForgottenHeartBossHitPulse", (player:GetAttribute("ForgottenHeartBossHitPulse") or 0) + 1)
             publish(player, profile, progress)

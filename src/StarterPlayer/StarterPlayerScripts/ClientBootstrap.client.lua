@@ -3005,6 +3005,7 @@ gearHint.TextXAlignment = Enum.TextXAlignment.Left
 gearHint.Parent = gearPanel
 
 local gearCraftButtons = {}
+local gearUpgradeButtons = {}
 local function makeGearCraftButton(name, itemId, position, label, color)
     local button = Instance.new("TextButton")
     button.Name = name
@@ -3083,6 +3084,7 @@ local function invokeGear(payload)
 end
 
 renderGear = function(data)
+    gearUpgradeButtons = {}
     for _, child in ipairs(gearList:GetChildren()) do
         if child:IsA("Frame") or child:IsA("TextLabel") then child:Destroy() end
     end
@@ -3111,7 +3113,7 @@ renderGear = function(data)
         local card = Instance.new("Frame")
         card.Name = "Gear_" .. tostring(item.InstanceId)
         card.LayoutOrder = index
-        card.Size = UDim2.new(1, -8, 0, 96)
+        card.Size = UDim2.new(1, -8, 0, 116)
         card.BackgroundColor3 = item.Equipped and Color3.fromRGB(58, 68, 103) or Color3.fromRGB(43, 48, 76)
         card.BorderSizePixel = 0
         card.Parent = gearList
@@ -3130,22 +3132,29 @@ renderGear = function(data)
         local detail = Instance.new("TextLabel")
         detail.BackgroundTransparency = 1
         detail.Position = UDim2.fromOffset(12, 32)
-        detail.Size = UDim2.new(1, -132, 0, 52)
+        detail.Size = UDim2.new(1, -132, 0, 78)
         detail.Font = Enum.Font.Gotham
-        detail.Text = slotNames[item.Slot] .. " · " .. item.Description
+        local upgradeCost = item.UpgradeCost
+        local upgradeLine = upgradeCost
+            and string.format("\nСлед. ур. %d: %d оск. · %d мат. · %d мон.",
+                upgradeCost.NextLevel, upgradeCost.Starshard, upgradeCost.MaterialAmount, upgradeCost.Coins)
+            or "\nМАКСИМАЛЬНЫЙ УРОВЕНЬ"
+        detail.Text = slotNames[item.Slot] .. " · ур. " .. tostring(item.Level or 1) .. "/" .. tostring(item.MaxLevel or 5)
+            .. " · " .. item.Description
             .. string.format("\nУрон +%d%% · Защита +%d%% · Здоровье +%d · Скорость +%d",
                 math.floor((item.DamageBonus or 0) * 100 + 0.5),
                 math.floor((item.DefenseBonus or 0) * 100 + 0.5),
                 item.MaxHealthBonus or 0, item.WalkSpeedBonus or 0)
+            .. upgradeLine
         detail.TextColor3 = Color3.fromRGB(190, 198, 222)
-        detail.TextSize = 9
+        detail.TextSize = 8
         detail.TextWrapped = true
         detail.TextXAlignment = Enum.TextXAlignment.Left
         detail.Parent = card
         local action = Instance.new("TextButton")
-        action.AnchorPoint = Vector2.new(1, 0.5)
-        action.Position = UDim2.new(1, -10, 0.5, 0)
-        action.Size = UDim2.fromOffset(104, 34)
+        action.AnchorPoint = Vector2.new(1, 0)
+        action.Position = UDim2.new(1, -10, 0, 12)
+        action.Size = UDim2.fromOffset(104, 32)
         action.BackgroundColor3 = item.Equipped and Color3.fromRGB(123, 82, 89) or Color3.fromRGB(83, 123, 111)
         action.Text = item.Equipped and "СНЯТЬ" or "НАДЕТЬ"
         action.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -3160,22 +3169,44 @@ renderGear = function(data)
             })
             if updated then renderGear(updated); showNotice(item.Equipped and "Предмет снят." or "Предмет надет.") end
         end)
+        local upgrade = Instance.new("TextButton")
+        upgrade.Name = "UpgradeGear"
+        upgrade.AnchorPoint = Vector2.new(1, 0)
+        upgrade.Position = UDim2.new(1, -10, 0, 56)
+        upgrade.Size = UDim2.fromOffset(104, 32)
+        upgrade.BackgroundColor3 = upgradeCost and Color3.fromRGB(105, 82, 153) or Color3.fromRGB(76, 80, 99)
+        upgrade.Text = upgradeCost and "УЛУЧШИТЬ" or "МАКС. УР."
+        upgrade.TextColor3 = Color3.fromRGB(255, 255, 255)
+        upgrade.TextSize = 9
+        upgrade.Font = Enum.Font.GothamBlack
+        upgrade.AutoButtonColor = upgradeCost ~= nil
+        upgrade.Active = upgradeCost ~= nil
+        upgrade.Visible = player:GetAttribute("CurrentBiome") == "VoidFrontier"
+        upgrade.Parent = card
+        addCorner(upgrade, 8)
+        table.insert(gearUpgradeButtons, upgrade)
+        upgrade.Activated:Connect(function()
+            if not upgradeCost then return end
+            local updated, message = invokeGear({ Action = "Upgrade", InstanceId = item.InstanceId })
+            if updated then renderGear(updated); showNotice(message or "Предмет улучшен.") end
+        end)
     end
 end
 
 local function updateGearLayout()
     local inVoid = player:GetAttribute("CurrentBiome") == "VoidFrontier"
     for _, button in ipairs(gearCraftButtons) do button.Visible = inVoid end
+    for _, button in ipairs(gearUpgradeButtons) do button.Visible = inVoid end
     if inVoid then
         gearStats.Position = UDim2.fromOffset(16, 190)
         gearList.Position = UDim2.fromOffset(14, 258)
         gearList.Size = UDim2.new(1, -28, 1, -272)
-        gearHint.Text = "Кузница пустоты создаёт четыре уникальных предмета. Каждый слот можно заменить отдельно."
+        gearHint.Text = "Кузница пустоты: создавай и улучшай экипировку до V уровня. Материалы списываются только после полной проверки."
     else
         gearStats.Position = UDim2.fromOffset(16, 96)
         gearList.Position = UDim2.fromOffset(14, 164)
         gearList.Size = UDim2.new(1, -28, 1, -178)
-        gearHint.Text = "Четыре слота персонажа. Надетые предметы меняют характеристики и внешний вид. Крафт доступен у Кузницы пустоты."
+        gearHint.Text = "Четыре слота персонажа. Уровни экипировки усиливают характеристики. Крафт и улучшение доступны у Кузницы пустоты."
     end
 end
 
@@ -6599,7 +6630,7 @@ local function renderCollectionBook(data)
         if entry.Discovered then
             local origin = entry.DiscoveredBiome and ("  ·  Найден: " .. tostring(entry.BiomeName)) or ""
             local oddsText = ""
-            if not entry.BossExclusive and not entry.HybridOnly and (entry.HatchChance or 0) > 0 then
+            if not entry.BossExclusive and not entry.WorldExclusive and not entry.HybridOnly and (entry.HatchChance or 0) > 0 then
                 local baseChance = tonumber(entry.BaseHatchChance)
                 if baseChance and baseChance ~= entry.HatchChance then
                     oddsText = string.format("  ·  %s: %d%% (база %d%%)",
@@ -6610,9 +6641,9 @@ local function renderCollectionBook(data)
             end
             details.Text = string.format("%s  ·  В коллекции: %d  ·  +%d монет / 10 сек.%s%s",
                 entry.Rarity, entry.OwnedCount, entry.Income, origin, oddsText)
-        elseif entry.BossExclusive then
+        elseif entry.BossExclusive or entry.WorldExclusive then
             details.Text = string.format("%s  ·  %s", entry.Rarity,
-                entry.AcquisitionLabel or "Только за победу над боссом")
+                entry.AcquisitionLabel or "Только за особое достижение")
         elseif entry.HybridOnly then
             details.Text = string.format("%s  ·  Только через разведение", entry.Rarity)
         else
@@ -6787,16 +6818,17 @@ local function updateStats()
     end
     local persistence = player:GetAttribute("ProfilePersistence")
     local saveLabel = persistence == "SAVED" and "Сохранение: ВКЛ" or "Сохранение: ТЕСТ"
-    stats.Text = string.format("Монеты: %d\nЯйца: %d    Питомцы: %d\nУровень: %d\nГнездо: %s\n%s",
+    stats.Text = string.format("Монеты: %d\nЯйца: %d / %d    Питомцы: %d\nУровень: %d\nГнездо: %s\n%s",
         player:GetAttribute("Coins") or 0,
         player:GetAttribute("EggCount") or 0,
+        player:GetAttribute("EggCapacity") or 20,
         player:GetAttribute("CompanionCount") or 0,
         player:GetAttribute("Level") or 1,
         player:GetAttribute("PlotId") or "Назначается...",
         saveLabel)
 end
 
-for _, attribute in ipairs({"ProfileLoaded", "ProfilePersistence", "Coins", "EggCount", "CompanionCount", "Level", "PlotId"}) do
+for _, attribute in ipairs({"ProfileLoaded", "ProfilePersistence", "Coins", "EggCount", "EggCapacity", "CompanionCount", "Level", "PlotId"}) do
     player:GetAttributeChangedSignal(attribute):Connect(updateStats)
 end
 
@@ -6955,13 +6987,16 @@ local function updateBiomeTrialPanel()
         tonumber(player:GetAttribute("ForgottenCaveCrystalProgress")) or 0, 0, 3) or 0
     local caveCacheOpened = isAncient and player:GetAttribute("ForgottenCaveCacheOpened") == true
     local showCaveSecret = isAncient and (caveCrystalProgress > 0 or caveCacheOpened)
+    local skyrootFragmentCount = isAncient and math.clamp(tonumber(player:GetAttribute("SkyrootFragmentCount")) or 0, 0, 4) or 0
+    local skyrootCompleted = isAncient and player:GetAttribute("SkyrootObservatoryCompleted") == true
+    local showSkyrootSecret = isAncient and (skyrootFragmentCount > 0 or skyrootCompleted)
     local caveBossUnlocked = isAncient and player:GetAttribute("ForgottenHeartBossUnlocked") == true
     local caveBossCompleted = isAncient and player:GetAttribute("ForgottenHeartBossCompleted") == true
     local voidBossCompleted = isVoid and player:GetAttribute("VoidBossCompleted") == true
 
     trialPanel.Position = (isEmber or isCrystal) and UDim2.new(1, -12, 0, 286)
         or (isAncient and UDim2.new(1, -12, 0, 196) or UDim2.new(1, -12, 0, 184))
-    local secretRows = (showGroveSecret and 1 or 0) + (showCaveSecret and 1 or 0)
+    local secretRows = (showGroveSecret and 1 or 0) + (showCaveSecret and 1 or 0) + (showSkyrootSecret and 1 or 0)
     trialPanel.Size = UDim2.fromOffset(236,
         secretRows > 0 and (142 + secretRows * 20)
             or ((isVoid or isEmber or isCrystal or ancientBossActive or caveBossUnlocked) and 142 or 112))
@@ -7005,6 +7040,11 @@ local function updateBiomeTrialPanel()
             trialDescription.Text ..= caveCacheOpened
                 and "\nСЕРДЦЕ ПЕЩЕРЫ: СОКРОВИЩЕ НАЙДЕНО"
                 or string.format("\nПЕЩЕРА: КРИСТАЛЛЫ %d / 3", caveCrystalProgress)
+        end
+        if showSkyrootSecret then
+            trialDescription.Text ..= skyrootCompleted
+                and "\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: ВОССТАНОВЛЕНА"
+                or string.format("\nНЕБЕСНАЯ ОБСЕРВАТОРИЯ: %d / 4", skyrootFragmentCount)
         end
         bossBarBack.Visible = ancientBossActive
         bossStatus.Visible = count >= 3 and completed
@@ -7150,6 +7190,7 @@ for _, attribute in ipairs({
     "AncientTempleBossHealth", "AncientTempleBossCompleted", "AncientTempleBossWindup",
     "AncientTempleBossAttackType", "AncientTempleBossPhase",
     "WhisperingGroveRuneProgress", "WhisperingGroveCacheOpened",
+    "SkyrootFragmentCount", "SkyrootObservatoryCompleted",
     "ForgottenCaveCrystalProgress", "ForgottenCaveCacheOpened",
     "ForgottenHeartBossHealth", "ForgottenHeartBossPhase", "ForgottenHeartBossCompleted",
     "ForgottenHeartBossUnlocked", "ForgottenHeartBossWindup", "ForgottenHeartBossAttackType",
@@ -7950,6 +7991,344 @@ player:GetAttributeChangedSignal("ForgottenHeartBossRewardReveal"):Connect(funct
 end)
 updateForgottenBossPhaseVisual()
 
+
+-- Star Eater client presentation: local-only effects keyed by server-authoritative boss state.
+-- The server owns health, attack timing, damage and rewards; this block only animates visuals.
+local function getLocalVoidBossParts()
+    local world = Workspace:FindFirstChild("NestRaidersWorld")
+    local void = world and world:FindFirstChild("VoidFrontier")
+    local arena = void and void:FindFirstChild("VoidBossArena")
+    local boss = arena and arena:FindFirstChild("StarEater")
+    local core = boss and boss:FindFirstChild("StarEaterCore")
+    local body = boss and boss:FindFirstChild("StarEaterBody")
+    local light = core and core:FindFirstChildOfClass("PointLight")
+    return boss, core, body, light, arena
+end
+
+local voidBossVisualGeneration = 0
+local voidBossAttackGeneration = 0
+local voidBossIdleTween
+local voidBossIdleSizeTween
+local voidBossCameraShakeUntil = 0
+local voidBossCameraShakeStrength = 0
+local voidBossCameraShakeBound = false
+local voidBossCoreBaseSize
+local voidBossEffects = {}
+
+local VOID_BOSS_PHASE_COLORS = {
+    [1] = Color3.fromRGB(177, 132, 255),
+    [2] = Color3.fromRGB(117, 174, 255),
+    [3] = Color3.fromRGB(255, 104, 173),
+}
+
+local function getVoidBossPhaseColor(phase)
+    return VOID_BOSS_PHASE_COLORS[math.clamp(tonumber(phase) or 1, 1, 3)] or VOID_BOSS_PHASE_COLORS[1]
+end
+
+local function createVoidBossScreenFlash(color, transparency, duration)
+    local flash = Instance.new("Frame")
+    flash.Name = "VoidBossLocalFlash"
+    flash.Size = UDim2.fromScale(1, 1)
+    flash.BackgroundColor3 = color
+    flash.BackgroundTransparency = transparency
+    flash.BorderSizePixel = 0
+    flash.ZIndex = 90
+    flash.Parent = gui
+    local tween = TweenService:Create(flash, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 1,
+    })
+    tween:Play()
+    task.delay(duration + 0.1, function()
+        if flash.Parent then flash:Destroy() end
+    end)
+end
+
+local function createVoidBossPulseRing(position, radius, color, duration)
+    local ring = Instance.new("Part")
+    ring.Name = "VoidBossLocalPulse"
+    ring.Shape = Enum.PartType.Cylinder
+    ring.Size = Vector3.new(0.22, 2, 2)
+    ring.CFrame = CFrame.new(position.X, 21.8, position.Z) * CFrame.Angles(0, 0, math.rad(90))
+    ring.Anchored = true
+    ring.CanCollide = false
+    ring.CanTouch = false
+    ring.CanQuery = false
+    ring.CastShadow = false
+    ring.Material = Enum.Material.Neon
+    ring.Color = color
+    ring.Transparency = 0.28
+    ring.Parent = Workspace
+    TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = Vector3.new(0.22, radius * 2, radius * 2),
+        Transparency = 1,
+    }):Play()
+    task.delay(duration + 0.1, function()
+        if ring.Parent then ring:Destroy() end
+    end)
+end
+
+local function requestVoidBossCameraShake(duration, strength)
+    voidBossCameraShakeUntil = math.max(voidBossCameraShakeUntil, os.clock() + duration)
+    voidBossCameraShakeStrength = math.max(voidBossCameraShakeStrength, strength)
+    if voidBossCameraShakeBound then return end
+    voidBossCameraShakeBound = true
+    RunService:BindToRenderStep("NestRaidersVoidBossCameraShake", Enum.RenderPriority.Camera.Value + 1, function()
+        local remaining = voidBossCameraShakeUntil - os.clock()
+        if remaining <= 0 then
+            RunService:UnbindFromRenderStep("NestRaidersVoidBossCameraShake")
+            voidBossCameraShakeBound = false
+            voidBossCameraShakeStrength = 0
+            return
+        end
+        local camera = Workspace.CurrentCamera
+        if camera then
+            local fade = math.clamp(remaining / math.max(duration, 0.05), 0, 1)
+            local amount = voidBossCameraShakeStrength * fade
+            local now = os.clock()
+            camera.CFrame = camera.CFrame * CFrame.new(
+                math.sin(now * 47) * amount,
+                math.cos(now * 39) * amount * 0.65,
+                0
+            )
+        end
+    end)
+end
+
+local function ensureVoidBossEffects()
+    local boss, core, body, light = getLocalVoidBossParts()
+    if not boss or not core then return nil end
+    if not voidBossCoreBaseSize then voidBossCoreBaseSize = core.Size end
+
+    if not voidBossEffects.Highlight or not voidBossEffects.Highlight.Parent then
+        local highlight = Instance.new("Highlight")
+        highlight.Name = "VoidBossLocalHighlight"
+        highlight.Adornee = boss
+        highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+        highlight.FillTransparency = 0.9
+        highlight.OutlineTransparency = 0.38
+        highlight.Parent = boss
+        voidBossEffects.Highlight = highlight
+    end
+
+    if not voidBossEffects.Attachment or not voidBossEffects.Attachment.Parent then
+        local attachment = Instance.new("Attachment")
+        attachment.Name = "VoidBossClientFXAttachment"
+        attachment.Parent = core
+        voidBossEffects.Attachment = attachment
+    end
+
+    if not voidBossEffects.Particles or not voidBossEffects.Particles.Parent then
+        local emitter = Instance.new("ParticleEmitter")
+        emitter.Name = "VoidBossClientStarParticles"
+        emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+        emitter.Enabled = false
+        emitter.Rate = 0
+        emitter.Lifetime = NumberRange.new(0.45, 0.95)
+        emitter.Speed = NumberRange.new(1.2, 3.8)
+        emitter.SpreadAngle = Vector2.new(180, 180)
+        emitter.LightEmission = 0.9
+        emitter.Rotation = NumberRange.new(0, 360)
+        emitter.RotSpeed = NumberRange.new(-80, 80)
+        emitter.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.42),
+            NumberSequenceKeypoint.new(0.55, 0.2),
+            NumberSequenceKeypoint.new(1, 0),
+        })
+        emitter.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.12),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        emitter.Parent = voidBossEffects.Attachment
+        voidBossEffects.Particles = emitter
+    end
+
+    return boss, core, body, light, voidBossEffects.Highlight, voidBossEffects.Particles
+end
+
+local function stopVoidBossIdleVisual()
+    if voidBossIdleTween then
+        voidBossIdleTween:Cancel()
+        voidBossIdleTween = nil
+    end
+    if voidBossIdleSizeTween then
+        voidBossIdleSizeTween:Cancel()
+        voidBossIdleSizeTween = nil
+    end
+end
+
+local function updateVoidBossVisual()
+    local boss, core, body, light, highlight, particles = ensureVoidBossEffects()
+    if not boss then return end
+    local inVoid = player:GetAttribute("CurrentBiome") == "VoidFrontier"
+    local completed = player:GetAttribute("VoidBossCompleted") == true
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+
+    highlight.Enabled = inVoid and not completed
+    highlight.FillColor = color
+    highlight.OutlineColor = color
+    particles.Enabled = inVoid and not completed
+    particles.Rate = inVoid and not completed and (phase * 4) or 0
+    particles.Color = ColorSequence.new(color)
+
+    if light then
+        light.Color = color
+        if inVoid and not completed then
+            stopVoidBossIdleVisual()
+            local baseBrightness = phase == 1 and 2.2 or (phase == 2 and 2.8 or 3.4)
+            voidBossIdleTween = TweenService:Create(light,
+                TweenInfo.new(1.05 - phase * 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+                { Brightness = baseBrightness + 0.85 })
+            voidBossIdleTween:Play()
+        else
+            stopVoidBossIdleVisual()
+            light.Brightness = completed and 0.35 or 0.8
+        end
+    end
+end
+
+local function playVoidBossPhaseTransition()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, _, _, particles, arena = ensureVoidBossEffects()
+    if not core then return end
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+    particles:Emit(24 + phase * 12)
+    createVoidBossPulseRing(core.Position, phase == 3 and 44 or 34, color, 0.9)
+    createVoidBossScreenFlash(color, 0.82, 0.55)
+    requestVoidBossCameraShake(0.42, 0.18 + phase * 0.035)
+end
+
+local function playVoidBossHitReaction()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, _, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossVisualGeneration += 1
+    local generation = voidBossVisualGeneration
+    local baseSize = voidBossCoreBaseSize or core.Size
+    particles:Emit(12)
+    if light then
+        local phase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+        light.Color = getVoidBossPhaseColor(phase)
+        TweenService:Create(light, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Brightness = 5.2,
+        }):Play()
+        task.delay(0.13, function()
+            if generation ~= voidBossVisualGeneration or not light.Parent then return end
+            TweenService:Create(light, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Brightness = 2.4 + phase * 0.45,
+            }):Play()
+        end)
+    end
+    TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = baseSize * 1.16,
+    }):Play()
+    task.delay(0.1, function()
+        if generation ~= voidBossVisualGeneration or not core.Parent then return end
+        TweenService:Create(core, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = baseSize,
+        }):Play()
+    end)
+end
+
+local function playVoidBossTelegraph()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, _, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossAttackGeneration += 1
+    local generation = voidBossAttackGeneration
+    local attackType = player:GetAttribute("VoidBossAttackType")
+    local phase = math.clamp(tonumber(player:GetAttribute("VoidBossPhase")) or 1, 1, 3)
+    local color = getVoidBossPhaseColor(phase)
+    local radius = attackType == "Collapse" and 44
+        or (attackType == "VoidPulse" and 27 or (attackType == "Starfall" and 18 or 13))
+    particles:Emit(attackType == "Collapse" and 42 or 20)
+    if light then
+        TweenService:Create(light, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Color = attackType == "Collapse" and Color3.fromRGB(255, 92, 154) or color,
+            Brightness = attackType == "Collapse" and 5.8 or 4.8,
+        }):Play()
+    end
+    if attackType == "VoidPulse" or attackType == "Collapse" then
+        createVoidBossPulseRing(core.Position, radius, color, attackType == "Collapse" and 1.9 or 1.35)
+    end
+    if attackType == "Collapse" then
+        createVoidBossScreenFlash(Color3.fromRGB(255, 92, 154), 0.88, 1.15)
+        requestVoidBossCameraShake(1.0, 0.32)
+    elseif attackType == "RiftSlam" then
+        requestVoidBossCameraShake(0.35, 0.13)
+    end
+    task.delay(0.35, function()
+        if generation ~= voidBossAttackGeneration or not light or not light.Parent then return end
+        if player:GetAttribute("VoidBossWindup") ~= true then
+            local currentPhase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+            TweenService:Create(light, TweenInfo.new(0.25), {
+                Color = getVoidBossPhaseColor(currentPhase),
+                Brightness = 2.2 + currentPhase * 0.45,
+            }):Play()
+        end
+    end)
+end
+
+local function playVoidBossPlayerDamageFeedback()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    createVoidBossScreenFlash(Color3.fromRGB(255, 68, 105), 0.78, 0.42)
+    requestVoidBossCameraShake(0.22, 0.2)
+end
+
+local function playVoidBossVictory()
+    if player:GetAttribute("CurrentBiome") ~= "VoidFrontier" then return end
+    local _, core, _, light, highlight, particles = ensureVoidBossEffects()
+    if not core then return end
+    voidBossAttackGeneration += 1
+    stopVoidBossIdleVisual()
+    particles.Enabled = false
+    particles:Emit(72)
+    createVoidBossPulseRing(core.Position, 48, Color3.fromRGB(255, 224, 160), 1.25)
+    createVoidBossScreenFlash(Color3.fromRGB(255, 224, 160), 0.76, 1.0)
+    requestVoidBossCameraShake(0.65, 0.24)
+    if light then
+        TweenService:Create(light, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Color = Color3.fromRGB(255, 224, 160),
+            Brightness = 0.4,
+        }):Play()
+    end
+    if highlight then
+        highlight.FillColor = Color3.fromRGB(255, 224, 160)
+        highlight.OutlineColor = Color3.fromRGB(255, 224, 160)
+        highlight.FillTransparency = 0.72
+        highlight.OutlineTransparency = 0.12
+    end
+end
+
+local initialVoidPhase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+player:GetAttributeChangedSignal("CurrentBiome"):Connect(updateVoidBossVisual)
+player:GetAttributeChangedSignal("VoidBossPhase"):Connect(function()
+    local phase = tonumber(player:GetAttribute("VoidBossPhase")) or 1
+    if phase ~= initialVoidPhase then
+        initialVoidPhase = phase
+        playVoidBossPhaseTransition()
+    end
+    updateVoidBossVisual()
+end)
+player:GetAttributeChangedSignal("VoidBossCompleted"):Connect(updateVoidBossVisual)
+player:GetAttributeChangedSignal("VoidBossHitPulse"):Connect(playVoidBossHitReaction)
+player:GetAttributeChangedSignal("VoidBossWindup"):Connect(function()
+    if player:GetAttribute("VoidBossWindup") == true then
+        playVoidBossTelegraph()
+    else
+        voidBossAttackGeneration += 1
+        updateVoidBossVisual()
+    end
+end)
+player:GetAttributeChangedSignal("VoidBossDamagePulse"):Connect(playVoidBossPlayerDamageFeedback)
+player:GetAttributeChangedSignal("VoidBossRewardReveal"):Connect(function()
+    if player:GetAttribute("VoidBossRewardReveal") == true then
+        playVoidBossVictory()
+    end
+end)
+updateVoidBossVisual()
+
 local function filterForgottenBossWarning(instance)
     if instance:IsA("BasePart") and (instance.Name == "ForgottenHeartAttackWarning"
         or instance.Name == "VoidBossAttackWarning") then
@@ -8107,6 +8486,76 @@ for _, attribute in ipairs({"CurrentBiome", "AshfallPhase", "AshfallSeconds", "A
     player:GetAttributeChangedSignal(attribute):Connect(updateAshfallPanel)
 end
 updateAshfallPanel()
+
+-- Meteorfall HUD: server-authoritative warning, impacts and personal collection progress.
+local meteorfallPanel = Instance.new("Frame")
+meteorfallPanel.Name = "MeteorfallEventPanel"
+meteorfallPanel.AnchorPoint = Vector2.new(1, 0)
+meteorfallPanel.Position = UDim2.new(1, -24, 0, 198)
+meteorfallPanel.Size = UDim2.fromOffset(260, 82)
+meteorfallPanel.BackgroundColor3 = Color3.fromRGB(55, 43, 62)
+meteorfallPanel.BackgroundTransparency = 0.08
+meteorfallPanel.Visible = false
+meteorfallPanel.Parent = gui
+addCorner(meteorfallPanel, 14)
+addStroke(meteorfallPanel, Color3.fromRGB(255, 184, 126), 1.5)
+
+local meteorfallTitle = Instance.new("TextLabel")
+meteorfallTitle.BackgroundTransparency = 1
+meteorfallTitle.Position = UDim2.fromOffset(14, 7)
+meteorfallTitle.Size = UDim2.new(1, -28, 0, 22)
+meteorfallTitle.Font = Enum.Font.GothamBold
+meteorfallTitle.Text = "МЕТЕОРИТНЫЙ ДОЖДЬ"
+meteorfallTitle.TextColor3 = Color3.fromRGB(255, 218, 173)
+meteorfallTitle.TextSize = 13
+meteorfallTitle.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallTitle.Parent = meteorfallPanel
+
+local meteorfallStatus = Instance.new("TextLabel")
+meteorfallStatus.BackgroundTransparency = 1
+meteorfallStatus.Position = UDim2.fromOffset(14, 31)
+meteorfallStatus.Size = UDim2.new(1, -28, 0, 20)
+meteorfallStatus.Font = Enum.Font.GothamMedium
+meteorfallStatus.TextColor3 = Color3.fromRGB(245, 232, 220)
+meteorfallStatus.TextSize = 11
+meteorfallStatus.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallStatus.Parent = meteorfallPanel
+
+local meteorfallProgress = Instance.new("TextLabel")
+meteorfallProgress.BackgroundTransparency = 1
+meteorfallProgress.Position = UDim2.fromOffset(14, 54)
+meteorfallProgress.Size = UDim2.new(1, -28, 0, 17)
+meteorfallProgress.Font = Enum.Font.GothamBold
+meteorfallProgress.TextColor3 = Color3.fromRGB(255, 197, 136)
+meteorfallProgress.TextSize = 11
+meteorfallProgress.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallProgress.Parent = meteorfallPanel
+
+local function updateMeteorfallPanel()
+    local visible = player:GetAttribute("CurrentBiome") == "AncientHeights"
+    meteorfallPanel.Visible = visible
+    if not visible then return end
+    local phase = tostring(player:GetAttribute("MeteorfallPhase") or "IDLE")
+    local seconds = math.max(0, tonumber(player:GetAttribute("MeteorfallSeconds")) or 0)
+    if phase == "WARNING" then
+        meteorfallStatus.Text = "Падение начнётся через " .. seconds .. " сек. · Найди укрытие!"
+    elseif phase == "IMPACT" then
+        meteorfallStatus.Text = "Метеориты падают! Следи за вспышками!"
+    elseif phase == "SCAVENGE" then
+        meteorfallStatus.Text = "Собирай осколки · ещё " .. seconds .. " сек."
+    else
+        meteorfallStatus.Text = "Следующий дождь примерно через " .. seconds .. " сек."
+    end
+    local collected = math.clamp(tonumber(player:GetAttribute("MeteorfallCollected")) or 0, 0, 5)
+    meteorfallProgress.Text = "Осколки: " .. collected .. " / 5 · Всего: "
+        .. math.max(0, tonumber(player:GetAttribute("MeteorShards")) or 0)
+end
+for _, attribute in ipairs({
+    "CurrentBiome", "MeteorfallPhase", "MeteorfallSeconds", "MeteorfallCollected", "MeteorShards",
+}) do
+    player:GetAttributeChangedSignal(attribute):Connect(updateMeteorfallPanel)
+end
+updateMeteorfallPanel()
 
 -- Crystal Realm mining HUD: the saved shard balance is replicated by the server.
 local crystalPanel = Instance.new("Frame")

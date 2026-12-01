@@ -8,6 +8,7 @@ local PlayerDataService = require(ServerScriptService.Server.Services.PlayerData
 local ProgressionService = require(ServerScriptService.Server.Services.ProgressionService)
 local CompanionService = require(ServerScriptService.Server.Services.CompanionService)
 local CompanionCatalog = require(game:GetService("ReplicatedStorage").Shared.Config.CompanionCatalog)
+local ArtifactBonusService = require(ServerScriptService.Server.Services.ArtifactBonusService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 local AncientTempleBossService = {}
@@ -348,7 +349,8 @@ function AncientTempleBossService:Init()
             self._lastPlayerHit[player] = now
 
             local gearDamage = math.clamp(tonumber(player:GetAttribute("GearDamageBonus")) or 0, 0, 0.6)
-            local dealtDamage = math.max(1, math.floor(PLAYER_HIT_DAMAGE * (1 + gearDamage) + 0.5))
+            local artifactDamage = ArtifactBonusService:GetBossDamageBonus(profile)
+            local dealtDamage = math.max(1, math.floor(PLAYER_HIT_DAMAGE * (1 + gearDamage + artifactDamage) + 0.5))
             progress.AncientTempleBossHealth = math.max(0, progress.AncientTempleBossHealth - dealtDamage)
             player:SetAttribute("AncientTempleBossHealth", progress.AncientTempleBossHealth)
             player:SetAttribute("AncientTempleBossPhase",
