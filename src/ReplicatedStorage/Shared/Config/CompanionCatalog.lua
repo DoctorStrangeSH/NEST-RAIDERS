@@ -414,6 +414,18 @@ local CompanionCatalog = {
         FavoriteFood = "Звёздный нектар", FavoriteToy = "WindSpinner",
         PetMoodBonus = 12, PlayMoodBonus = 12,
     },
+    MeteorFox = {
+        Id = "MeteorFox", Name = "Метеорный лис", Rarity = "Легендарный",
+        Income = 225, Weight = 0, WorldExclusive = true,
+        AcquisitionLabel = "Только за сбор пяти осколков метеорита",
+        AcquisitionBiome = "Метеоритный дождь · Древние высоты",
+        Description = "Небесный лис, чья шерсть мерцает искрами упавших звёзд. Он появляется лишь после того, как путешественник соберёт все осколки метеоритного дождя.",
+        Personality = "Любознательный", PersonalityDescription = "Обожает искать светящиеся камни и наблюдать за падающими звёздами.",
+        ActivityPeriod = "Night", NightGlowColor = Color3.fromRGB(255, 190, 111),
+        FavoritePlace = "HighGround", WeatherPreference = "Clear",
+        FavoriteFood = "Звёздный нектар", FavoriteToy = "MeteorSpinner",
+        PetMoodBonus = 13, PlayMoodBonus = 12,
+    },
     Riftling = {
         Id = "Riftling", Name = "Разломыш", Rarity = "Редкий",
         Income = 260, Weight = 60, EggId = "VoidEgg",
