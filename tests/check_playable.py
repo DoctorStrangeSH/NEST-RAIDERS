@@ -2548,28 +2548,3 @@ assert 'MeteorfallCollected' in client
 assert 'MeteorfallPhase' in client
 assert 'MeteorFox = {' in companion_catalog and 'WorldExclusive = true' in companion_catalog
 assert 'Kind = "MeteorFox"' in companion_service and 'MeteorFoxTail' in companion_service
-
-
-# Sprint 5.01 — Ancient Heights meteorfall live event.
-meteorfall_service = Path("src/ServerScriptService/Server/Services/MeteorfallService.lua").read_text()
-assert '"MeteorfallService"' in server
-assert 'local WARNING_SECONDS = 20' in meteorfall_service
-assert 'local METEOR_COUNT = 5' in meteorfall_service
-assert 'local SCAVENGE_SECONDS = 120' in meteorfall_service
-assert 'CurrentBiome") ~= "AncientHeights"' in meteorfall_service
-assert 'ProgressionService:CanEnterZone(player, "AncientHeights")' in meteorfall_service
-assert 'CollectMeteorShardPrompt' in meteorfall_service
-assert 'MeteorfallClaimedNodes' in meteorfall_service
-assert 'MeteorfallCompletedEventId' in meteorfall_service
-assert 'FOX_REWARD_ID = "MeteorFox"' in meteorfall_service
-assert 'grantMeteorFox(player, profile, eventId)' in meteorfall_service
-assert 'MeteorShard = 0' in profile_template
-assert 'LastMeteorfallClaimEventId = ""' in profile_template
-assert 'MeteorfallClaimedNodes = {}' in profile_template
-assert 'MeteorfallCompletedEventId = ""' in profile_template
-assert 'MeteorShards' in player_data
-assert 'MeteorfallEventPanel' in client
-assert 'MeteorfallCollected' in client
-assert 'MeteorfallPhase' in client
-assert 'MeteorFox = {' in companion_catalog and 'WorldExclusive = true' in companion_catalog
-assert 'Kind = "MeteorFox"' in companion_service and 'MeteorFoxTail' in companion_service
