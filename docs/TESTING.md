@@ -1377,3 +1377,16 @@ Static regression checks cover species preferences, destination collection, weig
 - [ ] Open the Collection Book; confirm the Wisp is labeled as an Observatory reward with no egg or hatch percentage.
 - [ ] Attempt to breed the Wisp with an ordinary companion; confirm the server rejects the request and preserves both companions.
 - [ ] Complete the reward while already having three active companions; confirm the Wisp is still owned and can be equipped later.
+
+
+## Sprint 5.01 — Meteorfall live event
+- [ ] Enter Ancient Heights and wait for the warning countdown; verify the event begins only when a player is present in the biome.
+- [ ] Watch all five meteor impacts; verify telegraph markers precede impact and shards land on the Ancient Landing platform.
+- [ ] Collect the five shards in any order; verify each adds one MeteorShard and the progress HUD updates.
+- [ ] Try collecting the same shard twice and trigger the same prompt from two players simultaneously; verify no duplicate reward per player/node.
+- [ ] Complete the event; verify exactly one Legendary Meteor Fox, +900 coins and +450 XP are awarded.
+- [ ] Complete the event while already owning three active companions; verify the Meteor Fox is owned and can be equipped later.
+- [ ] Leave Ancient Heights, die during the warning, and attempt collection after the scavenging window; verify no invalid claims.
+- [ ] Rejoin after event completion; verify the Meteor Fox and MeteorShard balance persist and the reward cannot be claimed again.
+- [ ] Verify Collection Book shows the Meteor Fox as a world-exclusive reward with no egg hatch percentage.
+- [ ] Check desktop, tablet and narrow mobile HUD placement, meteor readability and particle performance.
