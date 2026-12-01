@@ -162,6 +162,12 @@ local DEFINITIONS = {
         Detail = Color3.fromRGB(174, 218, 255),
         Kind = "SkyrootWisp",
     },
+    MeteorFox = {
+        Body = Color3.fromRGB(82, 91, 126),
+        Accent = Color3.fromRGB(255, 192, 112),
+        Detail = Color3.fromRGB(191, 157, 255),
+        Kind = "MeteorFox",
+    },
     StarEater = {
         Body = Color3.fromRGB(65, 53, 102),
         Accent = Color3.fromRGB(190, 145, 255),
@@ -912,6 +918,22 @@ local function buildPet(parent, companion, index)
         wispLight.Range = 14
         wispLight.Brightness = 1.7
         wispLight.Parent = body
+    elseif definition.Kind == "MeteorFox" then
+        makeShape(model, "MeteorFoxMuzzle", Vector3.new(0.8, 0.48, 0.6),
+            Vector3.new(0, 1.58, 1.18), definition.Accent)
+        makeShape(model, "MeteorFoxEarLeft", Vector3.new(0.42, 0.85, 0.36),
+            Vector3.new(-0.45, 2.55, 0.42), definition.Detail, Enum.PartType.Wedge)
+        makeShape(model, "MeteorFoxEarRight", Vector3.new(0.42, 0.85, 0.36),
+            Vector3.new(0.45, 2.55, 0.42), definition.Detail, Enum.PartType.Wedge)
+        makeShape(model, "MeteorFoxTail", Vector3.new(0.9, 1.15, 1.25),
+            Vector3.new(0, 1.35, -1.15), definition.Accent, Enum.PartType.Wedge)
+        makeShape(model, "MeteorFoxStar", Vector3.new(0.42, 0.42, 0.24),
+            Vector3.new(0, 1.9, 1.02), definition.Detail, Enum.PartType.Ball)
+        local meteorGlow = Instance.new("PointLight")
+        meteorGlow.Color = definition.Accent
+        meteorGlow.Range = 13
+        meteorGlow.Brightness = 1.65
+        meteorGlow.Parent = body
     elseif definition.Kind == "Owl" then
         makeShape(model, "Beak", Vector3.new(0.42, 0.55, 0.42), Vector3.new(0, 1.65, 1.25), Color3.fromRGB(255, 193, 93), Enum.PartType.Wedge)
         makeShape(model, "LeftWing", Vector3.new(0.55, 1.15, 1.25), Vector3.new(-1.05, 1.25, -0.05), definition.Accent)
