@@ -8487,6 +8487,76 @@ for _, attribute in ipairs({"CurrentBiome", "AshfallPhase", "AshfallSeconds", "A
 end
 updateAshfallPanel()
 
+-- Meteorfall HUD: server-authoritative warning, impacts and personal collection progress.
+local meteorfallPanel = Instance.new("Frame")
+meteorfallPanel.Name = "MeteorfallEventPanel"
+meteorfallPanel.AnchorPoint = Vector2.new(1, 0)
+meteorfallPanel.Position = UDim2.new(1, -24, 0, 198)
+meteorfallPanel.Size = UDim2.fromOffset(260, 82)
+meteorfallPanel.BackgroundColor3 = Color3.fromRGB(55, 43, 62)
+meteorfallPanel.BackgroundTransparency = 0.08
+meteorfallPanel.Visible = false
+meteorfallPanel.Parent = gui
+addCorner(meteorfallPanel, 14)
+addStroke(meteorfallPanel, Color3.fromRGB(255, 184, 126), 1.5)
+
+local meteorfallTitle = Instance.new("TextLabel")
+meteorfallTitle.BackgroundTransparency = 1
+meteorfallTitle.Position = UDim2.fromOffset(14, 7)
+meteorfallTitle.Size = UDim2.new(1, -28, 0, 22)
+meteorfallTitle.Font = Enum.Font.GothamBold
+meteorfallTitle.Text = "МЕТЕОРИТНЫЙ ДОЖДЬ"
+meteorfallTitle.TextColor3 = Color3.fromRGB(255, 218, 173)
+meteorfallTitle.TextSize = 13
+meteorfallTitle.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallTitle.Parent = meteorfallPanel
+
+local meteorfallStatus = Instance.new("TextLabel")
+meteorfallStatus.BackgroundTransparency = 1
+meteorfallStatus.Position = UDim2.fromOffset(14, 31)
+meteorfallStatus.Size = UDim2.new(1, -28, 0, 20)
+meteorfallStatus.Font = Enum.Font.GothamMedium
+meteorfallStatus.TextColor3 = Color3.fromRGB(245, 232, 220)
+meteorfallStatus.TextSize = 11
+meteorfallStatus.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallStatus.Parent = meteorfallPanel
+
+local meteorfallProgress = Instance.new("TextLabel")
+meteorfallProgress.BackgroundTransparency = 1
+meteorfallProgress.Position = UDim2.fromOffset(14, 54)
+meteorfallProgress.Size = UDim2.new(1, -28, 0, 17)
+meteorfallProgress.Font = Enum.Font.GothamBold
+meteorfallProgress.TextColor3 = Color3.fromRGB(255, 197, 136)
+meteorfallProgress.TextSize = 11
+meteorfallProgress.TextXAlignment = Enum.TextXAlignment.Left
+meteorfallProgress.Parent = meteorfallPanel
+
+local function updateMeteorfallPanel()
+    local visible = player:GetAttribute("CurrentBiome") == "AncientHeights"
+    meteorfallPanel.Visible = visible
+    if not visible then return end
+    local phase = tostring(player:GetAttribute("MeteorfallPhase") or "IDLE")
+    local seconds = math.max(0, tonumber(player:GetAttribute("MeteorfallSeconds")) or 0)
+    if phase == "WARNING" then
+        meteorfallStatus.Text = "Падение начнётся через " .. seconds .. " сек. · Найди укрытие!"
+    elseif phase == "IMPACT" then
+        meteorfallStatus.Text = "Метеориты падают! Следи за вспышками!"
+    elseif phase == "SCAVENGE" then
+        meteorfallStatus.Text = "Собирай осколки · ещё " .. seconds .. " сек."
+    else
+        meteorfallStatus.Text = "Следующий дождь примерно через " .. seconds .. " сек."
+    end
+    local collected = math.clamp(tonumber(player:GetAttribute("MeteorfallCollected")) or 0, 0, 5)
+    meteorfallProgress.Text = "Осколки: " .. collected .. " / 5 · Всего: "
+        .. math.max(0, tonumber(player:GetAttribute("MeteorShards")) or 0)
+end
+for _, attribute in ipairs({
+    "CurrentBiome", "MeteorfallPhase", "MeteorfallSeconds", "MeteorfallCollected", "MeteorShards",
+}) do
+    player:GetAttributeChangedSignal(attribute):Connect(updateMeteorfallPanel)
+end
+updateMeteorfallPanel()
+
 -- Crystal Realm mining HUD: the saved shard balance is replicated by the server.
 local crystalPanel = Instance.new("Frame")
 crystalPanel.Name = "CrystalMiningPanel"
